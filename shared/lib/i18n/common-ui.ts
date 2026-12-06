@@ -25,7 +25,7 @@ const FA = {
   back: 'بازگشت',
 } as const
 
-const EN: { [K in keyof typeof FA]: (typeof FA)[K] } = {
+const EN = {
   loading: 'Loading…',
   loadingDots: 'Loading...',
   loadingDashboard: 'Loading your dashboard...',
