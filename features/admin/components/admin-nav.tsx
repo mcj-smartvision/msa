@@ -114,6 +114,7 @@ function AdminFlatNav({ compact }: { compact?: boolean }) {
     return projects.filter((p) => p.id === ctx?.scope)
   }, [allProjects, ctx?.projects, ctx?.scope])
   const roleGroups = useMemo(() => groupMembersByRoleDashboard(scopedMembers), [scopedMembers])
+  const scopedProjectId = allProjects ? null : ctx?.scope ?? null
 
   const toggleGroup = useCallback((key: string) => {
     setOpenGroups((current) => ({ ...current, [key]: !current[key] }))
@@ -192,12 +193,16 @@ function AdminFlatNav({ compact }: { compact?: boolean }) {
         />
         {roleGroups.map((group) => {
           const title = getPositionLabel({ key: group.roleKey, title: group.roleKey }, fa ? 'fa' : 'en')
+          const href = scopedProjectId
+            ? `${group.href}?projectId=${encodeURIComponent(scopedProjectId)}`
+            : group.href
           return (
             <NestedLink
               key={group.roleKey}
-              href={group.href}
+              href={href}
               label={title}
               active={linkActive(group.href)}
+              count={group.members.length}
             />
           )
         })}
@@ -330,37 +335,20 @@ function NavGroup({
 function NestedLink({
   href,
   label,
-  hint,
   active,
   count,
-  indent,
-  muted,
-  onNavigate,
 }: {
   href: string
   label: string
-  hint?: string
   active?: boolean
   count?: number
-  indent?: boolean
-  muted?: boolean
-  onNavigate?: () => void
 }) {
   return (
     <Link
       href={href}
-      onClick={onNavigate}
-      className={cn(
-        NESTED_ROW,
-        indent && 'ps-4 text-[11px]',
-        active && 'bg-slate-100 font-semibold text-slate-900',
-        muted && 'opacity-55'
-      )}
+      className={cn(NESTED_ROW, active && 'bg-slate-100 font-semibold text-slate-900')}
     >
-      <span className="min-w-0 flex-1 truncate">
-        {label}
-        {hint ? <span className="text-slate-400"> · {hint}</span> : null}
-      </span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
       <NavCount count={count} />
     </Link>
   )
