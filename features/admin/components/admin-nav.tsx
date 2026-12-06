@@ -16,7 +16,6 @@ LayoutDashboard,
 Users,
 FolderKanban,
 Settings,
-MessageSquare,
 ChevronDown,
 type LucideIcon,
 } from 'lucide-react'
@@ -101,7 +100,6 @@ function AdminFlatNav({ compact }: { compact?: boolean }) {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ dashboards: true })
 
   const openDetail = ctx?.openDetail ?? null
-  const feeds = ctx?.feeds
   const allProjects = isAllProjectsScope(ctx?.scope)
   const scopedMembers = useMemo(() => {
     const members = ctx?.members ?? []
@@ -214,13 +212,6 @@ function AdminFlatNav({ compact }: { compact?: boolean }) {
           {loc.fullMemberList}
         </button>
       </NavGroup>
-      <FlatAction
-        label={loc.supportMessages}
-        icon={MessageSquare}
-        count={feeds?.tickets.length}
-        active={openDetail === 'messages'}
-        onClick={() => selectDetail('messages')}
-      />
       <FlatLink
         href="/settings"
         label={loc.settings}
