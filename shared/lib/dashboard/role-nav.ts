@@ -102,5 +102,18 @@ export function getRoleNavLinks(context: DashboardUserContext): RoleNavLink[] {
     seen.add('/dashboard/schedule-intelligence')
   }
 
+  // Delay Analysis — project manager
+  if (
+    (context.isSystemAdmin || context.positionKeys.includes('project_manager')) &&
+    !seen.has('/dashboard/delay-analysis')
+  ) {
+    links.push({
+      href: '/dashboard/delay-analysis',
+      label: 'تحلیل تأخیرات',
+      roleKey: 'project_manager',
+    })
+    seen.add('/dashboard/delay-analysis')
+  }
+
   return links
 }

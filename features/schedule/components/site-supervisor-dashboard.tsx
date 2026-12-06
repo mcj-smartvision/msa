@@ -10,7 +10,7 @@
 
 import { isFaLocale } from '@/shared/lib/i18n/pick-messages'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { Bot, Loader2 } from 'lucide-react'
 import { useLocale } from '@/shared/components/i18n/locale-provider'
@@ -83,6 +83,7 @@ submitQuickReport,
 updateAiActionText,
 } from '@/features/supervisor/services/dashboard'
 import { cn } from '@/shared/lib/utils'
+import { siteSupervisorFont } from './site-supervisor-font'
 import { refreshProjectStore, storePercentOf, useStoreProgress } from '@/features/project-store/use-store-progress'
 import { useWeather } from '@/features/weather/hooks/use-weather'
 import { ensureWeatherLine, formatWeatherReportLine, weatherSnapshotFromPayload } from '@/features/weather/lib/report-stamp'
@@ -296,7 +297,14 @@ export function SiteSupervisorDashboard({
   }
 
   return (
-    <div className={cn('space-y-3 sm:space-y-6 lg:space-y-8', isRtl && 'text-right')}>
+    <div
+      style={{ '--font-sans': siteSupervisorFont.style.fontFamily } as CSSProperties}
+      className={cn(
+        siteSupervisorFont.variable,
+        'space-y-3 font-sans sm:space-y-6 lg:space-y-8',
+        isRtl && 'text-right'
+      )}
+    >
       <div className="lg:hidden">
         <h1 className="text-lg font-extrabold tracking-tight text-white drop-shadow-sm">{t.title}</h1>
       </div>

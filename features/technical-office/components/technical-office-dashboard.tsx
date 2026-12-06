@@ -3,7 +3,7 @@
  * @purpose کامپوننت UI — دفتر فنی (technical-office-dashboard)
  * @safe-to-edit CAREFUL
  * @affects دفتر فنی
- * @depends-on shared/components/i18n/locale-provider, shared/lib/i18n/technical-office, shared/types/dashboard, features/admin/components/shared, features/technical-office/components/technical-office-legacy-panel, features/technical-office/components/contractors-section, features/workshop/components/workshop-ops-panel, features/schedule/components/smart-progress-alerts-panel, shared/hooks/use-synced-project-id, shared/lib/utils
+ * @depends-on shared/components/i18n/locale-provider, shared/lib/i18n/technical-office, shared/types/dashboard, features/admin/components/shared, features/technical-office/components/technical-office-legacy-panel, features/technical-office/components/contractors-section, features/technical-office/components/delay-analysis-panel, features/workshop/components/workshop-ops-panel, shared/hooks/use-synced-project-id, shared/lib/utils
  */
 
 'use client'
@@ -18,8 +18,8 @@ import type { DashboardUserContext } from '@/shared/types/dashboard'
 import { PageHeader } from '@/features/admin/components/shared'
 import { TechnicalOfficeLegacyPanel } from '@/features/technical-office/components/technical-office-legacy-panel'
 import { ContractorsSection } from '@/features/technical-office/components/contractors-section'
+import { DelayAnalysisPanel } from '@/features/technical-office/components/delay-analysis-panel'
 import { WorkshopOpsPanel } from '@/features/workshop/components/workshop-ops-panel'
-import { SmartProgressAlertsPanel } from '@/features/schedule/components/smart-progress-alerts-panel'
 import { useSyncedProjectId } from '@/shared/hooks/use-synced-project-id'
 import { cn } from '@/shared/lib/utils'
 
@@ -28,7 +28,7 @@ type OfficeSection =
   | 'office'
   | 'send-schedule'
   | 'schedule'
-  | 'smart-progress'
+  | 'contractor-evaluation'
 
 function officeSections() {
   const fa = getTechnicalOfficeMessages('fa')
@@ -38,7 +38,7 @@ function officeSections() {
     { id: 'office' as const, labelFa: fa.tabDrawings, labelEn: en.tabDrawings },
     { id: 'send-schedule' as const, labelFa: fa.tabSendSchedule, labelEn: en.tabSendSchedule },
     { id: 'schedule' as const, labelFa: fa.tabEditSchedule, labelEn: en.tabEditSchedule },
-    { id: 'smart-progress' as const, labelFa: fa.tabSmartProgress, labelEn: en.tabSmartProgress },
+    { id: 'contractor-evaluation' as const, labelFa: fa.tabContractorEvaluation, labelEn: en.tabContractorEvaluation },
   ]
 }
 
@@ -65,10 +65,10 @@ export function TechnicalOfficeDashboard({
       ? 'schedule'
       : rawSection === 'send-schedule'
         ? 'send-schedule'
-        : rawSection === 'smart-progress'
-          ? 'smart-progress'
-          : rawSection === 'contractors'
-              ? 'contractors'
+        : rawSection === 'contractor-evaluation'
+          ? 'contractor-evaluation'
+        : rawSection === 'contractors'
+            ? 'contractors'
             : rawSection === 'office' || rawSection === 'drawings'
               ? 'office'
               : asSupervisor
@@ -110,7 +110,7 @@ export function TechnicalOfficeDashboard({
         'space-y-6',
         section === 'schedule' ||
           section === 'send-schedule' ||
-          section === 'smart-progress' ||
+          section === 'contractor-evaluation' ||
           section === 'contractors'
           ? 'w-full max-w-none'
           : 'mx-auto max-w-6xl'
@@ -149,8 +149,8 @@ export function TechnicalOfficeDashboard({
         </p>
       ) : section === 'schedule' ? (
         <WorkshopOpsPanel />
-      ) : section === 'smart-progress' ? (
-        <SmartProgressAlertsPanel projectId={projectId} />
+      ) : section === 'contractor-evaluation' ? (
+        <DelayAnalysisPanel projectId={projectId} />
       ) : section === 'contractors' ? (
         <ContractorsSection projectId={projectId} />
       ) : section === 'office' ? (
