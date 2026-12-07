@@ -16,6 +16,7 @@
     "test:site-ops": "npx tsx scripts/test-site-ops-domain.ts",
     "test:workshop": "npx tsx scripts/test-workshop-domain.ts",
     "test:attendance": "npx tsx scripts/test-attendance-domain.ts",
+    "smoke": "node scripts/smoke-routes.mjs",
     "test:schedule": "vitest run",
     "test:schedule:watch": "vitest",
     "android:accountant:open": "echo Open android-accountant/ in Android Studio (see android-accountant/README.md)"

@@ -64,7 +64,7 @@ export function AdminDashboard() {
       ? feeds.insideCount
       : feeds.presenceUsers.filter((u) => memberIds.has(u.id) && u.status === 'online').length
     const pendingPassword = scopedMembers.filter((m) => !m.password_changed_by_member).length
-    const activeMembers = scopedMembers.filter((m) => m.is_active).length
+    const activeMembers = new Set(scopedMembers.filter((m) => m.is_active).map((m) => m.user_id)).size
     const uniquePeople = new Set(scopedMembers.map((m) => m.user_id)).size
     return {
       all,

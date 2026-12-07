@@ -229,6 +229,11 @@ function CostPerformanceBody({ evm, costHref }: { evm: ManagerEvmSummary; costHr
   const tcpiValue = ready ? ready.tcpi : null
   const missing = COST_PERF_COPY.missing
 
+  // Plausibility guard: costs recorded far below the earned progress make CPI/EAC meaningless.
+  const costCoverage = ready && model.bac > 0 ? ready.ac / model.bac : 1
+  const progressShare = ready && model.bac > 0 ? evm.evAmount / model.bac : 0
+  const costDataIncomplete = costCoverage < 0.25 && progressShare > 0.5
+
   let banner: { tone: CostTone; text: string }
   if (!ready) {
     banner = {
@@ -237,6 +242,8 @@ function CostPerformanceBody({ evm, costHref }: { evm: ManagerEvmSummary; costHr
     }
   } else if (ready.eac == null || ready.vac == null || ready.overrunPercent == null) {
     banner = { tone: 'bad', text: COST_PERF_COPY.noEv }
+  } else if (costDataIncomplete) {
+    banner = { tone: 'warn', text: COST_PERF_COPY.costDataIncomplete }
   } else if (ready.vac >= 0) {
     banner = { tone: 'good', text: COST_PERF_COPY.inBudget(n(ready.eac), unit) }
   } else {
@@ -282,7 +289,7 @@ function CostPerformanceBody({ evm, costHref }: { evm: ManagerEvmSummary; costHr
         <GaugeCard
           title={COST_PERF_COPY.cpiTitle}
           subtitle={COST_PERF_COPY.cpiSub}
-          chip={ready ? { tone: ready.cpiTone, label: CPI_LABEL[ready.cpiTone] } : { tone: 'neutral', label: COST_PERF_COPY.noData }}
+          chip={ready ? { tone: costDataIncomplete ? 'warn' : ready.cpiTone, label: CPI_LABEL[costDataIncomplete ? 'warn' : ready.cpiTone] } : { tone: 'neutral', label: COST_PERF_COPY.noData }}
           gauge={<Gauge value={cpiValue} bands={CPI_BANDS} label={COST_PERF_COPY.cpiGauge} />}
           big={cpiValue == null ? '—' : faNumber(cpiValue, 2)}
           bigColor={cpiValue == null ? COLOR.mute : COLOR.ac}

@@ -321,6 +321,8 @@ export const COST_PERF_EN = {
   missing: 'Not recorded',
   noAc:
     'Actual cost (AC) is not recorded yet for this project; CPI, TCPI and final-cost forecast appear after costs are entered.',
+  costDataIncomplete:
+    'Recorded cost is far too low for the reported progress; CPI, EAC and the "in budget" verdict are not reliable until costs and invoices are entered.',
   noEv: 'Cost is recorded but there is no earned value yet; final-cost forecast is not possible.',
   inBudget: (eac: string, unit: string) =>
     `At the current trend the project finishes in budget (forecast final cost ${eac} ${unit}).`,
