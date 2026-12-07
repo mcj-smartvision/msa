@@ -386,11 +386,19 @@ export async function updateProjectMember(
   const member = await fetchProjectMember(supabase, memberId)
   if (!member) throw new Error('Member not found')
 
-  if (input.email || input.full_name || input.phone !== undefined) {
+  if (
+    input.email ||
+    input.full_name ||
+    input.phone !== undefined ||
+    input.contact_email !== undefined
+  ) {
     const profileUpdate: Record<string, unknown> = {}
     if (input.email) profileUpdate.email = input.email.trim().toLowerCase()
     if (input.full_name) profileUpdate.full_name = input.full_name.trim()
     if (input.phone !== undefined) profileUpdate.phone = input.phone || null
+    if (input.contact_email !== undefined) {
+      profileUpdate.contact_email = input.contact_email?.trim().toLowerCase() || null
+    }
 
     const { error: profileError } = await supabase
       .from('profiles')
@@ -401,6 +409,15 @@ export async function updateProjectMember(
   }
 
   return member
+}
+
+/** Removes a member from a project; member_positions rows cascade with the membership. */
+export async function deleteProjectMember(
+  supabase: SupabaseClient,
+  memberId: string
+): Promise<void> {
+  const { error } = await supabase.from('project_members').delete().eq('id', memberId)
+  if (error) throw new Error(error.message)
 }
 
 export async function fetchEventTypes(supabase: SupabaseClient): Promise<EventType[]> {

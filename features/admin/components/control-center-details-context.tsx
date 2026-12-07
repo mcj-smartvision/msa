@@ -52,6 +52,7 @@ type ControlCenterDetailsValue = {
   scope: string
   setScope: (scope: string) => void
   refreshProjects: () => Promise<void>
+  refreshMembers: () => Promise<void>
   loading: boolean
   error: string | null
   openDetail: DetailKey | null
@@ -84,6 +85,11 @@ export function ControlCenterDataProvider({ children }: { children: ReactNode })
   const refreshProjects = useCallback(async () => {
     const projectData = await fetchAdminProjects(supabase)
     setProjects(projectData)
+  }, [supabase])
+
+  const refreshMembers = useCallback(async () => {
+    const memberData = await fetchAllMembers(supabase)
+    setMembers(memberData)
   }, [supabase])
 
   useEffect(() => {
@@ -124,13 +130,14 @@ export function ControlCenterDataProvider({ children }: { children: ReactNode })
       scope,
       setScope,
       refreshProjects,
+      refreshMembers,
       loading,
       error,
       openDetail,
       setOpenDetail,
       toggleDetail: (key) => setOpenDetail((current) => (current === key ? null : key)),
     }),
-    [feeds, stats, members, projects, scope, setScope, refreshProjects, loading, error, openDetail]
+    [feeds, stats, members, projects, scope, setScope, refreshProjects, refreshMembers, loading, error, openDetail]
   )
 
   return (

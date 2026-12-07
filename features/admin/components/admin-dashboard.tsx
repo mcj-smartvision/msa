@@ -240,7 +240,8 @@ function RecentProjectsPreview({
 }
 
 function ControlCenterExpandedPanel() {
-  const { feeds, stats, members, projects, scope, openDetail } = useControlCenterDetails()
+  const { feeds, stats, members, projects, scope, openDetail, refreshMembers } =
+    useControlCenterDetails()
   const { locale } = useLocale()
   if (!openDetail || !stats) return null
 
@@ -301,6 +302,7 @@ function ControlCenterExpandedPanel() {
             members={scopedMembers}
             projectNames={new Map(projects.map((p) => [p.id, p.name]))}
             projectId={all ? null : scope}
+            onMembersChanged={refreshMembers}
           />
         ) : null}
         {openDetail === 'presence' ? <OnlineUsersPanel users={scopedPresence} /> : null}
