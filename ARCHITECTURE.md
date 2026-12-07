@@ -1,6 +1,6 @@
-# SitePilot-3 (MSA) — Architecture & Developer Manual
+# SitePilot-4 (MSA) — Architecture & Developer Manual
 
-SitePilot-3 is a construction-site management platform (schedule/CPM, EVM, site operations, HSE, QC,
+SitePilot-4 is a construction-site management platform (schedule/CPM, EVM, site operations, HSE, QC,
 finance, attendance) built with **Next.js 14 (App Router)**, **Supabase** (Postgres + Auth + Storage),
 **Tailwind CSS 3** and **TypeScript**. The UI is primarily Persian (RTL).
 
@@ -40,7 +40,7 @@ The rule of thumb: **code that belongs to one business area lives in `features/<
 every area needs lives in `shared/`.** `app/` only contains thin route files (Next.js requires it).
 
 ```
-SitePilot-3/
+SitePilot-4/
 ├── app/                         # Next.js App Router — routes only (thin pages + API handlers)
 │   ├── layout.tsx               # Root layout (fonts, providers)
 │   ├── page.tsx                 # Landing page  →  features/landing
