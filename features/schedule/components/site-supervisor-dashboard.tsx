@@ -17,6 +17,7 @@ import { useLocale } from '@/shared/components/i18n/locale-provider'
 import { PageHeader, LoadingBlock, ErrorBlock, EmptyState } from '@/features/admin/components/shared'
 import { SupervisorDrawingsZoningPanel } from '@/features/supervisor/components/supervisor-drawings-zoning-panel'
 import { DailyReportPanel } from '@/features/supervisor/components/daily-report-panel'
+import { DailyReportHistoryPage } from '@/features/supervisor/components/daily-report-history-page'
 import { DailyReportBackgroundPanel } from '@/features/supervisor/components/daily-report-background-panel'
 import { StoreInspector } from '@/features/project-store/components/store-inspector'
 import { WeeklyEvaluationCard } from '@/features/project-store/components/weekly-evaluation-card'
@@ -335,6 +336,11 @@ export function SiteSupervisorDashboard({
             hint: t.navDailyReportHint,
           },
           {
+            id: 'daily-report-archive',
+            label: t.previousReports,
+            hint: t.historyHint,
+          },
+          {
             id: 'weekly-commitments',
             label: t.navWeeklyCommitments,
             hint: t.navWeeklyCommitmentsHint,
@@ -477,6 +483,8 @@ export function SiteSupervisorDashboard({
             view={activeSection === 'daily-progress' ? 'progress' : 'note'}
           />
         ) : null}
+
+        {activeSection === 'daily-report-archive' ? <DailyReportHistoryPage embedded /> : null}
 
         {activeSection === 'weekly-commitments' ? (
           <WeeklyEvaluationCard projectId={projectId} mode="commitments" />

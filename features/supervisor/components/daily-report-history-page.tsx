@@ -41,7 +41,7 @@ function faNum(n: number): string {
   return n.toLocaleString('fa-IR-u-nu-latn')
 }
 
-export function DailyReportHistoryPage() {
+export function DailyReportHistoryPage({ embedded = false }: { embedded?: boolean }) {
   const searchParams = useSearchParams()
   const urlProjectId = searchParams.get('projectId')
   // Prefer explicit URL project so archive matches the project that was just filed
@@ -167,15 +167,17 @@ export function DailyReportHistoryPage() {
   }, [archiveRows, search, monthFilter, photosByReportId])
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-slate-100/80">
-      <div className="mx-auto max-w-[220mm] space-y-5 px-4 py-6 pb-12">
+    <div className={embedded ? undefined : 'min-h-[calc(100vh-4rem)] bg-slate-100/80'}>
+      <div className={embedded ? 'mx-auto max-w-none space-y-4' : 'mx-auto max-w-[220mm] space-y-5 px-4 py-6 pb-12'}>
         <div className="space-y-4">
-          <Button type="button" variant="ghost" size="sm" className="-mr-2 text-slate-600" asChild>
-            <Link href="/dashboard/site-supervisor?section=daily-report">
-              <ArrowRight className="h-4 w-4 ml-1" aria-hidden="true" />
-              {t.backToDashboard}
-            </Link>
-          </Button>
+          {embedded ? null : (
+            <Button type="button" variant="ghost" size="sm" className="-mr-2 text-slate-600" asChild>
+              <Link href="/dashboard/site-supervisor?section=daily-report">
+                <ArrowRight className="h-4 w-4 ml-1" aria-hidden="true" />
+                {t.backToDashboard}
+              </Link>
+            </Button>
+          )}
 
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>

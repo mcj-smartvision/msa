@@ -62,7 +62,9 @@ export default async function SiteSupervisorPage({
                   ? 'holidays'
                   : searchParams?.section === 'daily-report'
                     ? 'daily-report'
-                    : 'daily-progress'
+                    : searchParams?.section === 'daily-report-archive'
+                      ? 'daily-report-archive'
+                      : 'daily-progress'
       }
     />
   )

@@ -15,6 +15,7 @@ export type SupervisorNavId =
   | 'today'
   | 'daily-progress'
   | 'daily-report'
+  | 'daily-report-archive'
   | 'weekly-commitments'
   | 'weekly-rnc'
   | 'report-background'
