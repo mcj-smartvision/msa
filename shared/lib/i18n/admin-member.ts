@@ -47,6 +47,16 @@ export interface AdminMemberMessages {
   editProfile: string
   passwordChanged: string
   noPositionsAssigned: string
+  online: string
+  offline: string
+  activity: string
+  activityTitle: string
+  avatarTitle: string
+  lastSignIn: string
+  accountCreated: string
+  auditLog: string
+  noActions: string
+  loading: string
 }
 
 export const ADMIN_MEMBER: Record<'en' | 'fa' | 'fr' | 'de', AdminMemberMessages> = {
@@ -90,6 +100,16 @@ export const ADMIN_MEMBER: Record<'en' | 'fa' | 'fr' | 'de', AdminMemberMessages
     editProfile: 'Edit profile',
     passwordChanged: 'changed by member',
     noPositionsAssigned: 'No positions assigned',
+    online: 'Online',
+    offline: 'Offline',
+    activity: 'Activity',
+    activityTitle: 'Activity & Last Sign-in',
+    avatarTitle: 'Add/change personal photo',
+    lastSignIn: 'Last sign-in',
+    accountCreated: 'Account created',
+    auditLog: 'Action list (audit log)',
+    noActions: 'No actions recorded.',
+    loading: 'Loading...',
   },
   fa: {
     memberManagement: 'مدیریت اعضا',
@@ -131,6 +151,16 @@ export const ADMIN_MEMBER: Record<'en' | 'fa' | 'fr' | 'de', AdminMemberMessages
     editProfile: 'ویرایش پروفایل',
     passwordChanged: 'توسط عضو تغییر کرد',
     noPositionsAssigned: 'سمت تعیین نشده',
+    online: 'آنلاین',
+    offline: 'آفلاین',
+    activity: 'فعالیت',
+    activityTitle: 'فعالیت و آخرین ورود',
+    avatarTitle: 'افزودن/تغییر عکس پرسنلی',
+    lastSignIn: 'آخرین ورود',
+    accountCreated: 'ساخت حساب',
+    auditLog: 'لیست اقدامات (audit log)',
+    noActions: 'هیچ اقدامی ثبت نشده است.',
+    loading: 'در حال بارگذاری...',
   },
   fr: {
     memberManagement: 'Gestion des membres',
@@ -172,6 +202,16 @@ export const ADMIN_MEMBER: Record<'en' | 'fa' | 'fr' | 'de', AdminMemberMessages
     editProfile: 'Modifier le profil',
     passwordChanged: 'modifié par le membre',
     noPositionsAssigned: 'Aucun poste assigné',
+    online: 'En ligne',
+    offline: 'Hors ligne',
+    activity: 'Activité',
+    activityTitle: 'Activité et dernière connexion',
+    avatarTitle: 'Photo personnelle ajouter/modifier',
+    lastSignIn: 'Dernière connexion',
+    accountCreated: 'Compte créé',
+    auditLog: 'Liste des actions (audit log)',
+    noActions: 'Aucune action enregistrée.',
+    loading: 'Chargement...',
   },
   de: {
     memberManagement: 'Mitgliederverwaltung',
@@ -213,6 +253,16 @@ export const ADMIN_MEMBER: Record<'en' | 'fa' | 'fr' | 'de', AdminMemberMessages
     editProfile: 'Profil bearbeiten',
     passwordChanged: 'vom Mitglied geändert',
     noPositionsAssigned: 'Keine Positionen zugewiesen',
+    online: 'Online',
+    offline: 'Offline',
+    activity: 'Aktivität',
+    activityTitle: 'Aktivität & Letzte Anmeldung',
+    avatarTitle: 'Persönliches Foto hinzufügen/ändern',
+    lastSignIn: 'Letzte Anmeldung',
+    accountCreated: 'Konto erstellt',
+    auditLog: 'Aktionsliste (audit log)',
+    noActions: 'Keine Aktionen aufgezeichnet.',
+    loading: 'Wird geladen...',
   },
 }
 

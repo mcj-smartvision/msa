@@ -323,7 +323,7 @@ export function AdminMembersPage() {
                 <thead>
                   <tr className="border-b bg-muted/30">
                     <th className="text-left font-medium text-muted-foreground px-4 py-3">{t.fullName}</th>
-                    <th className="text-left font-medium text-muted-foreground px-4 py-3">آنلاین</th>
+                    <th className="text-left font-medium text-muted-foreground px-4 py-3">{t.online}</th>
                     <th className="text-left font-medium text-muted-foreground px-4 py-3">{t.siteRole}</th>
                     <th className="text-left font-medium text-muted-foreground px-4 py-3">{t.username}</th>
                     <th className="text-left font-medium text-muted-foreground px-4 py-3">{t.email}</th>
@@ -337,7 +337,7 @@ export function AdminMembersPage() {
                     <tr key={member.id} className="border-b last:border-0 hover:bg-muted/20 transition-colors">
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-2.5">
-                          <label className="relative cursor-pointer group" title="افزودن/تغییر عکس پرسنلی">
+                          <label className="relative cursor-pointer group" title={t.avatarTitle}>
                             <input
                               type="file"
                               accept="image/*"
@@ -372,12 +372,12 @@ export function AdminMembersPage() {
                         {isOnline(member.user_id) ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-700 px-2 py-0.5 text-xs font-medium">
                             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                            آنلاین
+                            {t.online}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 text-slate-600 px-2 py-0.5 text-xs font-medium" title={authActivity[member.user_id] ? new Date(authActivity[member.user_id] as string).toLocaleString('fa-IR') : ''}>
                             <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
-                            آفلاین
+                            {t.offline}
                           </span>
                         )}
                       </td>
@@ -418,7 +418,7 @@ export function AdminMembersPage() {
                             title="فعالیت و آخرین ورود"
                           >
                             <Activity className="h-3.5 w-3.5 mr-1" />
-                            فعالیت
+                            {t.activity}
                           </Button>
                           <Button asChild variant="ghost" size="sm">
                             <Link href={`/admin/projects/${member.project_id}/members/${member.id}`}>
@@ -439,31 +439,31 @@ export function AdminMembersPage() {
       {activityMemberId ? (
         <Card className="shadow-card">
           <CardHeader className="border-b bg-muted/20 pb-4">
-            <CardTitle className="text-base font-semibold">فعالیت و آخرین ورود</CardTitle>
+            <CardTitle className="text-base font-semibold">{t.activityTitle}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {activityLoading ? (
-              <p className="text-sm text-muted-foreground">در حال بارگذاری...</p>
+                                <p className="text-sm text-muted-foreground">{t.loading}</p>
             ) : activityData ? (
               <>
                 <div className="flex flex-wrap gap-4 text-sm">
                   <div>
-                    <span className="font-medium">آخرین ورود: </span>
+                    <span className="font-medium">{t.lastSignIn}: </span>
                     {activityData.lastSignInAt
                       ? new Date(activityData.lastSignInAt).toLocaleString('fa-IR')
                       : '—'}
                   </div>
                   <div>
-                    <span className="font-medium">ساخت حساب: </span>
+                    <span className="font-medium">{t.accountCreated}: </span>
                     {activityData.createdAt
                       ? new Date(activityData.createdAt).toLocaleString('fa-IR')
                       : '—'}
                   </div>
                 </div>
                 <div>
-                  <p className="text-sm font-medium mb-2">لیست اقدامات (audit log):</p>
+                  <p className="text-sm font-medium mb-2">{t.auditLog}:</p>
                   {activityData.entries.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">هیچ اقدامی ثبت نشده است.</p>
+                    <p className="text-sm text-muted-foreground">{t.noActions}</p>
                   ) : (
                     <ul className="space-y-1 max-h-64 overflow-auto text-xs">
                       {activityData.entries.map((e) => (
