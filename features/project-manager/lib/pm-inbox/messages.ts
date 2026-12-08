@@ -9,68 +9,8 @@
 import type { FormLocale } from '@/features/project-init/lib/i18n/types'
 import { pickMessages } from '@/shared/lib/i18n/pick-messages'
 
-const EN = {
-  spiTitle: 'Issue a schedule recovery directive',
-  spiBody: (spi: string) =>
-    `Schedule speed is below control (SPI(t) = ${spi}). To get back on plan, review and issue crashing or fast-tracking on critical-path activities.`,
-  spiRule: (t: string) => `SPI(t) below ${t}`,
-  draftCrash: 'Draft crashing directive',
-  draftFast: 'Draft fast-track directive',
-  reviewCritical: 'Review critical path',
-  delayTitle: 'Urgent delay root-cause meeting',
-  delayBody: (days: string, sv: string, unit: string) =>
-    `The project is about ${days} calendar days behind plan (SV(t) = ${sv} ${unit}). Root causes (resources, materials, permits, design) must be traced with the planner and site supervisor and owners assigned.`,
-  delayRule: (warn: string, crit: string) => `At least ${warn} days behind (${crit} days = critical)`,
-  delayObserved: (sv: string, dpu: string, days: string) => `${sv} × ${dpu} ≈ ${days} days`,
-  delayMeeting: 'Schedule delay-analysis meeting',
-  viewLate: 'View late activities',
-  ppcTitle: 'Record WWP for the current week before week start',
-  ppcBody: (week: string) =>
-    `PPC cannot be calculated because there is no closed weekly work plan (WWP). The week of ${week} must be entered and frozen by Saturday morning so PPC can be scored at week end.`,
-  ppcRule: 'PPC has no data',
-  draftWwp: 'Create this week’s WWP draft',
-  tcpiTitle: 'Review scope/cost and procurement plan',
-  tcpiBody: (v: string) =>
-    `To stay within budget, remaining work would need productivity ${v}, which is not realistic. Review scope, estimate at completion and the procurement plan.`,
-  tcpiRule: (t: string) => `TCPI above ${t}`,
-  reviewCosts: 'Review costs',
-  reviewBuy: 'Review procurement plan',
-  draftScope: 'Draft scope-change request',
-  dailyTitle: 'Reminder to record the site report',
-  dailyBody: (who: string) => `Metrics are calculated on stale data. ${who}`.trim(),
-  dailyOwner: (names: string) => `Recorder: ${names}.`,
-  dailyNever: 'No daily report recorded yet',
-  dailyStale: (date: string, hours: string) => `Last daily report ${date}; more than ${hours} hours ago`,
-  progressStale: (date: string) => `Physical progress not updated since ${date} (stale)`,
-  dailyRule: 'Site daily report is stale or missing',
-  remindSupervisor: 'Send reminder to supervisor',
-  lastDaily: 'Last daily report',
-  evPct: 'Physical progress (EV%)',
-  pctUnit: 'percent',
-  dailySource: 'Site daily report',
-  acTitle: 'Record actual project costs (AC)',
-  acBody: 'Baseline budget is defined but no actual cost is recorded; CPI and TCPI cannot be calculated until costs are entered.',
-  acRule: 'Actual cost not recorded',
-  acMissing: 'AC not recorded',
-  addCost: 'Record cost',
-  acLabel: 'Actual cost (AC)',
-  bacLabel: 'Baseline budget (BAC)',
-  rebaselineTitle: 'Re-baseline the schedule',
-  rebaselineBody: (finish: string) =>
-    `The baseline window ended on ${finish} but the project is unfinished; time forecasts no longer refer to a valid plan.`,
-  rebaselineRule: 'Baseline finished with work remaining',
-  rebaselineObserved: (today: string, finish: string, ev: string) =>
-    `Today ${today} is after baseline finish ${finish} · EV% = ${ev}`,
-  openSchedule: 'Open schedule',
-  baselineFinish: 'Baseline finish',
-  weightTitle: 'Fix schedule weight mismatches',
-  weightBody: (n: string) =>
-    `${n} weight mismatches found on activities/packages; weights were scaled for calculation but should be fixed in the schedule.`,
-  weightRule: 'Weights do not sum to parent or 100',
-  viewWeights: 'View weights in background',
-}
 
-const FA: typeof EN = {
+const FA = {
   spiTitle: 'صدور دستور جبرانی برنامه',
   spiBody: (spi: string) =>
     `سرعت زمانی پروژه (SPI(t) = ${spi}) زیر حد کنترل است؛ برای بازگشت به برنامه باید فشرده‌سازی (Crashing) یا موازی‌سازی (Fast-Track) فعالیت‌های مسیر بحرانی بررسی و ابلاغ شود.`,
@@ -134,5 +74,5 @@ const FA: typeof EN = {
 export type InboxMessages = typeof FA
 
 export function getInboxMessages(locale: FormLocale): InboxMessages {
-  return pickMessages(locale, { fa: FA, en: EN, de: EN })
+  return pickMessages(locale, { fa: FA })
 }

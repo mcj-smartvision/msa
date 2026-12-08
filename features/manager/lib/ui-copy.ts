@@ -9,22 +9,7 @@
 import type { FormLocale } from '@/features/project-init/lib/i18n/types'
 import { getActiveLocale, liveMessages } from '@/shared/lib/i18n/active-locale'
 import { pickMessages } from '@/shared/lib/i18n/pick-messages'
-import { SECTIONS_DE } from '@/features/manager/lib/i18n/sections-de'
-import { SECTIONS_EN } from '@/features/manager/lib/i18n/sections-en'
 import { makeLiveCopy } from '@/shared/lib/i18n/make-live-copy'
-import {
-  PERIOD_EN,
-  CHART_EN,
-  DAILY_EN,
-  FRONTS_EN,
-  INBOX_EN,
-  CUMULATIVE_EN,
-  COST_PERF_EN,
-  ESTIMATE_EN,
-  WEEKLY_EN,
-  WEEKLY_HELP_EN,
-  BACKGROUND_EN,
-} from '@/features/manager/lib/i18n/panels-en'
 
 const SECTIONS_FA = {
   tone: {
@@ -222,9 +207,7 @@ export type ManagerSectionsCopy = typeof SECTIONS_FA
 
 export function getSectionsCopy(locale?: FormLocale): ManagerSectionsCopy {
   return pickMessages(locale ?? getActiveLocale(), {
-    en: SECTIONS_EN as unknown as ManagerSectionsCopy,
     fa: SECTIONS_FA,
-    de: SECTIONS_DE as unknown as ManagerSectionsCopy,
   })
 }
 
@@ -1163,20 +1146,18 @@ const BACKGROUND_FA = {
   pkgSupervisor: 'وزن بسته‌ها و پیشرفت سرپرست',
 } as const
 
-export const PERIOD_COPY = makeLiveCopy({ fa: PERIOD_FA, en: PERIOD_EN as unknown as typeof PERIOD_FA })
-export const CHART_COPY = makeLiveCopy({ fa: CHART_FA, en: CHART_EN as unknown as typeof CHART_FA })
-export const DAILY_COPY = makeLiveCopy({ fa: DAILY_FA, en: DAILY_EN as unknown as typeof DAILY_FA })
-export const FRONTS_COPY = makeLiveCopy({ fa: FRONTS_FA, en: FRONTS_EN as unknown as typeof FRONTS_FA })
-export const INBOX_COPY = makeLiveCopy({ fa: INBOX_FA, en: INBOX_EN as unknown as typeof INBOX_FA })
-export const CUMULATIVE_COPY = makeLiveCopy({ fa: CUMULATIVE_FA, en: CUMULATIVE_EN as unknown as typeof CUMULATIVE_FA })
-export const COST_PERF_COPY = makeLiveCopy({ fa: COST_PERF_FA, en: COST_PERF_EN as unknown as typeof COST_PERF_FA })
-export const ESTIMATE_COPY = makeLiveCopy({ fa: ESTIMATE_FA, en: ESTIMATE_EN as unknown as typeof ESTIMATE_FA })
-export const WEEKLY_COPY = makeLiveCopy({ fa: WEEKLY_FA, en: WEEKLY_EN as unknown as typeof WEEKLY_FA })
+export const PERIOD_COPY = makeLiveCopy({ fa: PERIOD_FA })
+export const CHART_COPY = makeLiveCopy({ fa: CHART_FA })
+export const DAILY_COPY = makeLiveCopy({ fa: DAILY_FA })
+export const FRONTS_COPY = makeLiveCopy({ fa: FRONTS_FA })
+export const INBOX_COPY = makeLiveCopy({ fa: INBOX_FA })
+export const CUMULATIVE_COPY = makeLiveCopy({ fa: CUMULATIVE_FA })
+export const COST_PERF_COPY = makeLiveCopy({ fa: COST_PERF_FA })
+export const ESTIMATE_COPY = makeLiveCopy({ fa: ESTIMATE_FA })
+export const WEEKLY_COPY = makeLiveCopy({ fa: WEEKLY_FA })
 export const WEEKLY_HELP_COPY = makeLiveCopy({
   fa: WEEKLY_HELP_FA,
-  en: WEEKLY_HELP_EN as unknown as typeof WEEKLY_HELP_FA,
 })
 export const BACKGROUND_COPY = makeLiveCopy({
   fa: BACKGROUND_FA,
-  en: BACKGROUND_EN as unknown as typeof BACKGROUND_FA,
 })

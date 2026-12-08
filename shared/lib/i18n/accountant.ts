@@ -10,102 +10,6 @@ import type { FormLocale } from '@/features/project-init/lib/i18n/types'
 import type { FinancialInvoiceStatus, VendorBillStatus } from '@/features/finance/lib/invoice-types'
 import { getPayableStatusLabel } from '@/shared/lib/i18n/payables'
 
-const EN = {
-  title: 'Accountant Dashboard',
-  description: 'Cash flow, client invoices, vendor payables, and warehouse valuation.',
-  progressInvoiceDescription: 'Progress invoices sent from technical office — current, final, and approved.',
-  progressInvoiceTab: 'Progress invoice',
-  overheadTab: 'Site overhead costs',
-  overheadDescription:
-    'Monthly site overhead by account code, on the same months as the schedule.',
-  overheadPerCapitaTab: 'Overhead cost per earned weight',
-  overheadPerCapitaDescription:
-    'Each month’s overhead split across activities by earned weight, with the recorded cost beside the performed total.',
-  liveCostsTab: 'Cost to date',
-  liveCostsDescription:
-    'Live workshop cost now: closed overhead months, a prorated current month, contractor progress and employer purchases; with a cost-over-time chart and the cost of each schedule item.',
-  contractorCostsTab: 'Contractor workshop costs',
-  contractorCostsDescription:
-    'Executed workshop costs by contractor and Jalali month, from quantity × unit price × physical progress.',
-  employerPurchasesTab: 'Employer purchases',
-  employerPurchasesDescription:
-    'Goods bought by the employer, each shared among one or more schedule activities by percent.',
-  progressInvoiceList: 'Progress invoices',
-  progressCurrent: 'Current',
-  progressFinal: 'Final',
-  progressApproved: 'Approved',
-  progressCount: 'invoices',
-  progressInvoiceNo: 'Invoice no.',
-  progressInvoiceName: 'Name',
-  progressAmount: 'Earned amount',
-  progressEmpty: 'No progress invoices yet.',
-  selectProjectHint: 'Select a project first.',
-  addInvoice: 'Register New Invoice',
-  manageExpenses: 'Expense Management',
-  managePayables: 'Contractor Payables',
-  noProject: 'No active project. Ask the admin to assign you as Project Accountant.',
-  // Kept for native accountant app + shared status helpers
-  totalInvoiced: 'Total Invoiced',
-  totalPaid: 'Collected',
-  outstandingReceivables: 'Approved & Outstanding',
-  unpaidVendorBills: 'Overdue Vendor Payables',
-  alertsTitle: 'Alerts & Urgent Actions',
-  noAlerts: 'No urgent financial alerts.',
-  invoicesTable: 'Client Invoices',
-  vendorBillsTitle: 'Vendor Bills & Stock Value',
-  vendorBillsTable: 'Unpaid Vendor Bills',
-  stockValuation: 'Total Warehouse Value (Rial)',
-  stockValuationHint: 'Sum of current stock × unit price per item',
-  newInvoice: 'New Client Invoice',
-  editFinancial: 'Edit Financial Status',
-  recordPayment: 'Record New Receipt',
-  invoiceNo: 'Invoice No.',
-  period: 'Period',
-  periodStart: 'Period Start',
-  periodEnd: 'Period End',
-  grossAmount: 'Gross Amount (Rial)',
-  invoiceDate: 'Invoice Date',
-  dueDate: 'Due Date',
-  amount: 'Requested Amount',
-  approvedAmount: 'Approved Amount',
-  paidAmount: 'Paid Amount',
-  retentionHeld: 'Retention / Deductions',
-  status: 'Status',
-  vendor: 'Vendor',
-  billDate: 'Bill Date',
-  remaining: 'Remaining',
-  save: 'Save',
-  cancel: 'Cancel',
-  saving: 'Saving…',
-  selectProject: 'Project',
-  loadError: 'Failed to load financial data.',
-  saveError: 'Failed to save.',
-  successSaved: 'Saved successfully.',
-  successPayment: 'Payment recorded.',
-  emptyInvoices: 'No client invoices yet.',
-  emptyVendorBills: 'No unpaid vendor bills.',
-  paymentAmount: 'Receipt Amount (Rial)',
-  paymentHint: 'Amount will be added to paid total.',
-  alertApprovedUnpaid: 'Approved invoice with incomplete payment',
-  alertUnderReview: 'Invoice under review for too long',
-  alertVendorOverdue: 'Overdue vendor bill',
-  days: 'days',
-  overdue: 'Overdue',
-  delayed: 'Delayed',
-  costsTable: 'Cost Summary',
-  addCost: 'Register Cost',
-  emptyCosts: 'No cost records yet.',
-  costType: 'Cost Type',
-  costDate: 'Date',
-  costDescription: 'Description',
-  totalAc: 'Total Actual Cost (AC)',
-  costAmount: 'Amount (Rial)',
-  invoiceRef: 'Invoice Reference',
-  costsSummaryHint:
-    'Micro expenses (cement, plaster, materials, etc.) are managed in Expense Management — not listed here.',
-  costsByType: 'Cost by type',
-  openExpenseManagement: 'Open Expense Management',
-} as const
 
 const FA = {
   title: 'داشبورد حسابداری',
@@ -211,13 +115,6 @@ const INVOICE_STATUS_FA: Record<FinancialInvoiceStatus, string> = {
   paid: 'پرداخت‌شده',
 }
 
-const INVOICE_STATUS_EN: Record<FinancialInvoiceStatus, string> = {
-  draft: 'Draft',
-  submitted: 'Submitted',
-  under_review: 'Under Review',
-  approved: 'Approved',
-  paid: 'Paid',
-}
 
 export function getAccountantMessages(locale?: FormLocale) {
   return FA

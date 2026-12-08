@@ -9,45 +9,6 @@
 import type { FormLocale } from '@/features/project-init/lib/i18n/types'
 import type { AiDraftLabels } from '@/shared/lib/common/ai-types'
 
-const EN = {
-  title: 'Procurement Dashboard',
-  description: 'Manage purchase requests, RFQs, and delivery tracking.',
-  pendingRequests: 'Pending Requests',
-  activeRfqs: 'Active RFQs',
-  inTransit: 'In Transit',
-  delayed: 'Delayed',
-  receivedWeek: 'Received (week)',
-  incomingRequests: 'Incoming Requests (PM Approved)',
-  noRequests: 'No approved purchase requests yet.',
-  material: 'Material',
-  quantity: 'Quantity',
-  neededDate: 'Needed Date',
-  priority: 'Priority',
-  status: 'Status',
-  actions: 'Actions',
-  startSourcing: 'Start Sourcing',
-  sendRfq: 'Send RFQ',
-  issuePo: 'Issue PO',
-  markReceived: 'Mark Received',
-  viewText: 'View Request',
-  selectProject: 'Project',
-  loadError: 'Failed to load procurement data.',
-  saving: 'Saving…',
-  formalRequest: 'Formal Request Text',
-  draftByAi: 'AI Draft',
-  confirmed: 'Confirmed',
-  approveSend: 'Approve & Forward',
-  editText: 'Edit',
-  reject: 'Reject',
-  close: 'Close',
-  statusPending: 'Pending',
-  statusSourcing: 'Sourcing',
-  statusRfq: 'RFQ Sent',
-  statusPo: 'PO Issued',
-  statusTransit: 'In Transit',
-  statusReceived: 'Received',
-  emptyAssign: 'Ask an admin to assign you as procurement officer on a project.',
-}
 
 export type ProcurementMessages = typeof FA
 
@@ -89,7 +50,7 @@ const FA = {
   statusTransit: 'در راه',
   statusReceived: 'تحویل شد',
   emptyAssign: 'از ادمین بخواهید شما را به‌عنوان مسئول تدارکات روی یک پروژه منصوب کند.',
-} as const satisfies Record<keyof typeof EN, string>
+} as const satisfies Record<keyof typeof FA, string>
 
 export function getProcurementMessages(locale?: FormLocale): typeof FA {
   return FA

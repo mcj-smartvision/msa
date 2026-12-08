@@ -52,7 +52,7 @@ export function PmSubcontractorsPanel({
   const { locale } = useLocale()
   const { calendar } = useScheduleCalendar()
   const fa = isFaLocale(locale)
-  const t = fa ? PM_SUBCONTRACTORS_COPY.fa : PM_SUBCONTRACTORS_COPY.en
+  const t = PM_SUBCONTRACTORS_COPY.fa
 
   const [rows, setRows] = useState<ProjectSubcontractor[]>([])
   const [loading, setLoading] = useState(true)

@@ -28,7 +28,7 @@ export function buildSubcontractHtml(
 ): string {
   const value =
     contract.contract_value != null
-      ? `${formatInvoiceNumber(contract.contract_value, 'fa')} ریال`
+      ? `${formatInvoiceNumber(contract.contract_value)} ریال`
       : '—'
 
   return `<!DOCTYPE html>

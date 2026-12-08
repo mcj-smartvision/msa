@@ -46,10 +46,10 @@ export function SalesInvoiceView({
   const isFa = locale === 'fa'
   const items = [...(doc.expense_items ?? [])].sort((a, b) => a.line_no - b.line_no)
   const totalToman = rialToToman(doc.amount)
-  const weekday = getInvoiceWeekday(doc.document_date, isFa ? 'fa' : 'en')
+  const weekday = getInvoiceWeekday(doc.document_date)
   const amountWords = isFa
     ? tomanAmountToPersianWords(totalToman)
-    : `${formatInvoiceNumber(totalToman, 'en')} Tomans`
+    : `${formatInvoiceNumber(totalToman)} Tomans`
 
   const labels = isFa
     ? SALES_INVOICE_COPY
@@ -174,7 +174,7 @@ export function SalesInvoiceView({
                 const qty = lineQty(item)
                 const unitToman = lineUnitPriceToman(item)
                 const total = lineAmountToman(item)
-                const calc = `${formatInvoiceNumber(qty, isFa ? 'fa' : 'en')} × ${formatInvoiceNumber(unitToman, isFa ? 'fa' : 'en')}`
+                const calc = `${formatInvoiceNumber(qty)} × ${formatInvoiceNumber(unitToman)}`
                 return (
                   <tr key={item.id || `line-${idx}`}>
                     <td className="border border-neutral-800 px-1.5 py-1.5 tabular-nums">
@@ -187,16 +187,16 @@ export function SalesInvoiceView({
                       {item.unit || '—'}
                     </td>
                     <td className="border border-neutral-800 px-1.5 py-1.5 tabular-nums">
-                      {formatInvoiceNumber(qty, isFa ? 'fa' : 'en')}
+                      {formatInvoiceNumber(qty)}
                     </td>
                     <td className="border border-neutral-800 px-1.5 py-1.5 tabular-nums whitespace-nowrap">
-                      {formatInvoiceNumber(unitToman, isFa ? 'fa' : 'en')}
+                      {formatInvoiceNumber(unitToman)}
                     </td>
                     <td className="border border-neutral-800 px-1.5 py-1.5 tabular-nums text-[0.7rem] sm:text-xs whitespace-nowrap">
                       {calc}
                     </td>
                     <td className="border border-neutral-800 px-1.5 py-1.5 tabular-nums font-medium whitespace-nowrap">
-                      {formatInvoiceNumber(total, isFa ? 'fa' : 'en')}
+                      {formatInvoiceNumber(total)}
                     </td>
                   </tr>
                 )
@@ -210,7 +210,7 @@ export function SalesInvoiceView({
                 {labels.grandTotal}
               </td>
               <td className="border border-neutral-800 px-1.5 py-2 tabular-nums whitespace-nowrap">
-                {formatInvoiceNumber(totalToman, isFa ? 'fa' : 'en')}
+                {formatInvoiceNumber(totalToman)}
               </td>
             </tr>
           </tbody>

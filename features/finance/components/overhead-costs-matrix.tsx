@@ -40,20 +40,6 @@ takeAmountsForLabels,
 import { cn } from '@/shared/lib/utils'
 import type { ScheduleTreeNode } from '@/features/workshop/lib/types'
 
-const JALALI_MONTHS_EN = [
-  'Farvardin',
-  'Ordibehesht',
-  'Khordad',
-  'Tir',
-  'Mordad',
-  'Shahrivar',
-  'Mehr',
-  'Aban',
-  'Azar',
-  'Dey',
-  'Bahman',
-  'Esfand',
-] as const
 
 export type OverheadCategory = {
   code: string
@@ -117,12 +103,12 @@ const OVERHEAD_CATEGORIES: OverheadCategory[] = [
 ]
 
 function defaultMonthLabels(fa: boolean, count = DEFAULT_MONTH_COUNT): string[] {
-  const source = fa ? JALALI_MONTHS_FA : JALALI_MONTHS_EN
+  const source = JALALI_MONTHS_FA
   return Array.from({ length: count }, (_, i) => source[i % source.length]!)
 }
 
 function nextMonthLabel(existing: string[], fa: boolean): string {
-  const source = fa ? JALALI_MONTHS_FA : JALALI_MONTHS_EN
+  const source = JALALI_MONTHS_FA
   const last = existing[existing.length - 1] ?? ''
   const parsed = parseOverheadMonthLabel(last)
   const idx = parsed ? parsed.jm - 1 : source.findIndex((month) => month === last.trim())
@@ -254,7 +240,7 @@ export function writeStoredOverhead(
 
 /** Month name immediately before or after a labeled column. */
 export function suggestedNeighborMonth(label: string, direction: -1 | 1, fa: boolean): string {
-  const source = fa ? JALALI_MONTHS_FA : JALALI_MONTHS_EN
+  const source = JALALI_MONTHS_FA
   const parsed = parseOverheadMonthLabel(label)
   if (!parsed) return direction > 0 ? nextMonthLabel([label], fa) : source[0]!
   let jm = parsed.jm + direction

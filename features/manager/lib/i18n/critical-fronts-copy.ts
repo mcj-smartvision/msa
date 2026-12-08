@@ -9,41 +9,8 @@
 import type { FormLocale } from '@/features/project-init/lib/i18n/types'
 import { pickMessages } from '@/shared/lib/i18n/pick-messages'
 
-const EN = {
-  depsTable: 'Predecessor relationships table',
-  depsTableDetail:
-    'The task_dependencies table could not be read; without it the CPM network cannot be built.',
-  depsMissing: 'Activity predecessor links',
-  depsMissingDetail:
-    'No predecessor links (FS/SS/FF/SF) are recorded; enter them in the schedule (or MSP file).',
-  cpmRun: 'CPM calculation run',
-  cpmRunDetail:
-    'Total Float has not been calculated for any activity; after recording links, run the schedule CPM calculation.',
-  cpmIncomplete:
-    'The CPM schedule is incomplete; the critical path and Total Float cannot be determined, so the list is based only on delay versus baseline.',
-  addCrew: 'Increase crew',
-  resequence: 'Resequence',
-  materialSupply: 'Material supply',
-  contractorReview: 'Contractor review',
-  crewBehind: (pct: string, plan: string, gap: string, remaining: string) =>
-    `Progress ${pct}% vs plan ${plan}% (${gap} pp behind); ${remaining}% work remaining.`,
-  crewDelayOnly: (delay: string, remaining: string) =>
-    `Progress is not behind plan, but there is a ${delay}-day delay vs baseline finish; ${remaining}% work remaining.`,
-  reseqSuccessors: (n: string) =>
-    `${n} successor activities are waiting; consider overlap (fast-track) or splitting the activity.`,
-  reseqNoSuccessors:
-    'No successors in the network; resequencing has no direct critical-path effect.',
-  reseqNoNetwork:
-    'Predecessor links are missing; critical-path impact of resequencing cannot be measured (draft is created with this warning).',
-  materialCause: (label: string) => `Recorded cause: ${label}`,
-  materialNone:
-    'No material blocker is recorded for this activity; check readiness of remaining materials.',
-  contractorDelay: (name: string, delay: string) =>
-    `Contractor “${name}”; ${delay}-day delay — review capacity, resources and contractual commitments.`,
-  contractorNone: 'No contractor is assigned to this activity; identify the execution owner first.',
-}
 
-const FA: typeof EN = {
+const FA = {
   depsTable: 'جدول روابط پیش‌نیازی',
   depsTableDetail: 'جدول task_dependencies در دیتابیس خوانده نشد؛ بدون آن شبکهٔ CPM ساخته نمی‌شود.',
   depsMissing: 'روابط پیش‌نیازی فعالیت‌ها',
@@ -74,6 +41,6 @@ const FA: typeof EN = {
   contractorNone: 'پیمانکاری به این فعالیت تخصیص داده نشده؛ ابتدا مسئول اجرا مشخص شود.',
 }
 
-export function getCriticalFrontsCopy(locale: FormLocale): typeof EN {
-  return pickMessages(locale, { fa: FA, en: EN, de: EN })
+export function getCriticalFrontsCopy(locale: FormLocale) {
+  return pickMessages(locale, { fa: FA })
 }

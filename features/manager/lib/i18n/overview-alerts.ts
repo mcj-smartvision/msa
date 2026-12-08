@@ -20,34 +20,6 @@ type ScheduleGroup = {
   suggestion: string
 }
 
-const SCHEDULE_GROUPS_EN: ScheduleGroup[] = [
-  {
-    severities: ['negative'],
-    level: 'critical',
-    title: 'Negative float on the critical path',
-    cause: 'Activities whose total float has gone negative.',
-    impact: 'The project finish date slips under the current trend.',
-    suggestion:
-      'Approve a recovery plan (extra shifts or more crew) for these activities and align with the site supervisor.',
-  },
-  {
-    severities: ['urgent', 'critical'],
-    level: 'warning',
-    title: 'Critical activities progressing slowly',
-    cause: 'Critical-path activities whose progress rate is below plan.',
-    impact: 'Each day of delay on these activities pushes the project finish out.',
-    suggestion: 'Ask the site supervisor why (crew, materials or work front) and reallocate resources.',
-  },
-  {
-    severities: ['near_critical', 'fast_consumption'],
-    level: 'warning',
-    title: 'Activities near the critical path',
-    cause: 'These activities have little float or are consuming it faster than allowed.',
-    impact: 'A few more days of delay will put them on the critical path.',
-    suggestion: 'Review sequence and resources before they join the critical path.',
-  },
-]
-
 const SCHEDULE_GROUPS_FA: ScheduleGroup[] = [
   {
     severities: ['negative'],
@@ -76,81 +48,8 @@ const SCHEDULE_GROUPS_FA: ScheduleGroup[] = [
   },
 ]
 
-const REASONS_EN = {
-  notBuilt: 'Tables for this section have not been created in the database yet.',
-  evmLoadFailed: 'Failed to load EVM metrics',
-  inboxLoadFailed: 'Failed to load inbox',
-  genericError: 'Error',
-  attendanceLoadFailed: 'Failed to load today’s attendance',
-  ncrLoadFailed: 'Failed to load NCRs',
-  hseMissing: 'No HSE alert has been recorded by the site supervisor for this project yet.',
-  hseLoadFailed: 'Failed to load HSE alerts',
-  invoicesMissing: 'No employer payment application has been recorded for this project yet.',
-  invoicesLoadFailed: 'Failed to load payment applications',
-  unnamedPackage: 'Untitled work package',
-  unnamedWorkOrder: 'Untitled work order',
-  sitePlanLoadFailed: 'Failed to load the daily site plan',
-  progressUnavailable: 'EVM metrics are unavailable.',
-  curveNeedsBaseline:
-    'To draw the curve, activities need baseline dates and a budget (or weight).',
-  unnamedPerson: 'Unnamed',
-  inventoryMissing: 'No warehouse items have been recorded for this project yet.',
-  inventoryMissingShort: 'No warehouse items recorded yet.',
-  unnamedActivity: 'Untitled activity',
-  costOverEarned: 'Actual cost exceeds earned value',
-  criticalFloatBurn: 'Critical-path float is being consumed',
-  overallBehind: 'Overall project is behind schedule',
-  costOverBudgetTrend: 'At this trend, final project cost will exceed the budget.',
-  scheduleSlipTrend: 'At this trend, the project finishes later than the contract date.',
-  costSuggestion:
-    'Reconcile cost documents with approved progress and review costs without matching progress.',
-  scheduleSuggestion: 'Prioritize late activities and approve a recovery plan.',
-  stockEmptyTitle: 'Materials stock is exhausted',
-  stockEmptyCause: 'Warehouse stock for these items has reached zero.',
-  stockEmptyImpact: 'Activities that depend on these materials will stop.',
-  stockEmptySuggestion: 'Follow up urgently with procurement for a purchase order or transfer.',
-  stockLowTitle: 'Materials below minimum stock',
-  stockLowCause: 'Stock for these items has reached the minimum allowed.',
-  stockLowImpact: 'If purchasing is delayed, dependent activities will slow down.',
-  stockLowSuggestion: 'Place a purchase order before stock runs out.',
-  stockLowItem: (name: string, current: string, min: string) => `${name} (${current} of ${min})`,
-  ncrCriticalTitle: 'Open critical non-conformance',
-  ncrCriticalCause: 'A critical-severity NCR has not been closed.',
-  ncrCriticalImpact: 'Continuing work in the NCR area risks quality issues and rework.',
-  ncrCriticalSuggestion: 'Stop work in the NCR area until corrective action and re-inspection.',
-  ncrUnnumbered: 'NCR without number',
-  noMemberWithRole: (role: string) => `No project member is assigned the role “${role}”.`,
-  pulseDailyLabel: 'Supervisor daily report',
-  pulseDailyDetail: (date: string, approved: boolean) =>
-    `Report ${date}${approved ? ' · Approved' : ' · Pending approval'}`,
-  pulseWarehouseLabel: 'Central warehouse stock',
-  pulseItemCount: (n: string) => `${n} items`,
-  pulseHseLabel: 'HSE safety checklist',
-  pulseGateLabel: 'Security gate & attendance',
-  pulseGatesActive: (n: string) => `${n} active gates`,
-  pulseNoGates: 'No gate defined',
-  physicalWeightMissing: 'Physical weights are not defined for schedule activities.',
-  baselineMissing:
-    'No baseline schedule is recorded for activities; delay versus plan cannot be calculated.',
-  sourceSitePlan: 'Daily site plan',
-  sourceInventory: 'Warehouse stock',
-  sourceOpenNcrs: 'Open NCRs',
-  sourcePlanningAlerts: 'Planning alerts',
-  listSep: ', ',
-  projectIdRequired: 'projectId is required',
-  neverActivity: 'No activity recorded yet.',
-  neverDaily: 'No daily report has been recorded for this project yet.',
-  neverWarehouse: 'No warehouse items have been recorded yet.',
-  hseDemo: 'The HSE module is not connected to live data yet; the safety page still shows demo data.',
-  neverGate: 'No gate traffic has been recorded yet.',
-  stoppedWorkOrders: 'Stopped work orders from today’s site plan (WBS match)',
-  stoppedWoLabel: (constraints: string) =>
-    constraints ? `Stopped work order — ${constraints}` : 'Today’s work order is marked “stopped”',
-  openPlanningAlerts: 'Open planning alerts',
-  openPlanningAlert: 'Open planning alert',
-}
 
-const REASONS_FA: typeof REASONS_EN = {
+const REASONS_FA = {
   notBuilt: 'جدول‌های این بخش هنوز در پایگاه داده ساخته نشده‌اند.',
   evmLoadFailed: 'بارگذاری شاخص‌های EVM ناموفق بود',
   inboxLoadFailed: 'بارگذاری کارتابل ناموفق بود',
@@ -224,9 +123,9 @@ const REASONS_FA: typeof REASONS_EN = {
 }
 
 export function getOverviewScheduleGroups(locale: FormLocale): ScheduleGroup[] {
-  return pickMessages(locale, { fa: SCHEDULE_GROUPS_FA, en: SCHEDULE_GROUPS_EN, de: SCHEDULE_GROUPS_EN })
+  return pickMessages(locale, { fa: SCHEDULE_GROUPS_FA })
 }
 
-export function getOverviewReasons(locale: FormLocale): typeof REASONS_EN {
-  return pickMessages(locale, { fa: REASONS_FA, en: REASONS_EN, de: REASONS_EN })
+export function getOverviewReasons(locale: FormLocale): typeof REASONS_FA {
+  return pickMessages(locale, { fa: REASONS_FA })
 }

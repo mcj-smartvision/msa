@@ -24,16 +24,9 @@ const UI_FA = {
   notConnected: 'داده هنوز متصل نشده',
   sectionFailed: 'بارگذاری این بخش ناموفق بود',
 } as const
+export const MANAGER_UI_COPY = makeLiveCopy({ fa: UI_FA })
 
-const UI_EN = {
-  about: (label: string) => `About ${label}`,
-  loading: 'Loading…',
-  notLoaded: 'Data not loaded yet',
-  notConnected: 'Data not connected yet',
-  sectionFailed: 'Failed to load this section',
-} as const
 
-export const MANAGER_UI_COPY = makeLiveCopy({ fa: UI_FA, en: UI_EN as unknown as typeof UI_FA })
 
 const TOUR_FA = {
   stepOf: (index: string, total: string) => `مرحلهٔ ${index} از ${total}`,
@@ -43,17 +36,9 @@ const TOUR_FA = {
   next: 'بعدی',
   end: 'پایان',
 } as const
+export const MANAGER_TOUR_COPY = makeLiveCopy({ fa: TOUR_FA })
 
-const TOUR_EN = {
-  stepOf: (index: string, total: string) => `Step ${index} of ${total}`,
-  close: 'Close tour',
-  skip: 'Skip',
-  prev: 'Previous',
-  next: 'Next',
-  end: 'Done',
-} as const
 
-export const MANAGER_TOUR_COPY = makeLiveCopy({ fa: TOUR_FA, en: TOUR_EN as unknown as typeof TOUR_FA })
 
 const TOUR_STEPS_FA = [
   {
@@ -83,39 +68,9 @@ const TOUR_STEPS_FA = [
   },
 ] as const
 
-const TOUR_STEPS_EN = [
-  {
-    target: 'health',
-    title: 'Project health bar',
-    body: 'Five main pillars — schedule, cost, safety, quality and materials — at a glance. The header status comes from the worst pillar.',
-  },
-  {
-    target: 'kpis',
-    title: 'Four key metrics',
-    body: 'Cumulative progress vs plan, schedule variance (days and SPI), cost variance (BAC, EV, AC and CPI) and overdue actions.',
-  },
-  {
-    target: 'pulse',
-    title: 'Live site pulse',
-    body: 'Latest daily report, warehouse, safety and gate records. If something is stale, send a reminder notification to the owner.',
-  },
-  {
-    target: 'alerts',
-    title: 'Smart alerts',
-    body: 'Only the three highest-priority alerts, with domain, likely impact and a system suggestion. Red means crisis; amber means needs attention. The full list opens from the bottom of this card.',
-  },
-  {
-    target: 'chart',
-    title: 'Progress S-curve',
-    body: 'Plan (PV), approved actual progress and earned value (EV) left to right over time. The “today” point matches the cards above.',
-  },
-] as const
-
 export function getManagerTourSteps(): ManagerTourCopyStep[] {
   return pickMessages(getActiveLocale(), {
     fa: TOUR_STEPS_FA as unknown as ManagerTourCopyStep[],
-    en: TOUR_STEPS_EN as unknown as ManagerTourCopyStep[],
-    de: TOUR_STEPS_EN as unknown as ManagerTourCopyStep[],
   })
 }
 
@@ -247,125 +202,7 @@ const HELP_FA = {
   },
 } as const
 
-const HELP_EN = {
-  title: 'Help & system tour',
-  subtitle: 'Everything you need to read the control room',
-  close: 'Close help',
-  tablist: 'Help sections',
-  tabs: {
-    tour: 'Intro tour',
-    glossary: 'Glossary',
-    colors: 'Colors',
-    shortcuts: 'Shortcuts',
-  },
-  tourInteractive: (steps: string) => `${steps}-step interactive tour`,
-  tourIntro: 'Each area is highlighted and explained in one sentence. You can also move with the arrow keys.',
-  startTour: 'Start tour',
-  glossary: [
-    {
-      abbr: 'SPI',
-      title: 'Schedule performance index',
-      name: 'Schedule Performance Index',
-      body: 'How fast we are progressing vs plan (EV ÷ PV). 1 means exactly on plan; 0.9 means 90 of every 100 planned work units to date are done. Below 0.95 is amber; below 0.85 is red.',
-    },
-    {
-      abbr: 'CPI',
-      title: 'Cost performance index',
-      name: 'Cost Performance Index',
-      body: 'How much earned work we got per unit of cost (EV ÷ AC). Below 1 means we spent more than the value of work performed.',
-    },
-    {
-      abbr: 'EV',
-      title: 'Earned value',
-      name: 'Earned Value',
-      body: 'Monetary value of work actually done and approved: each activity’s budget × its approved progress %.',
-    },
-    {
-      abbr: 'AC',
-      title: 'Actual cost',
-      name: 'Actual Cost',
-      body: 'Total cost paid or recorded to date (cost documents, invoices and overhead).',
-    },
-    {
-      abbr: 'NCR',
-      title: 'Non-conformance report',
-      name: 'Non-Conformance Report',
-      body: 'Raised when work does not match drawings, specs or standards. An open NCR means it is not yet corrected or closed.',
-    },
-    {
-      abbr: 'PV',
-      title: 'Planned value',
-      name: 'Planned Value',
-      body: 'Value of work that should have been done by today per the baseline — the “plan” line on the S-curve.',
-    },
-    {
-      abbr: 'BAC',
-      title: 'Budget at completion',
-      name: 'Budget at Completion',
-      body: 'Approved total project budget; the basis for all value percentages.',
-    },
-    {
-      abbr: 'SV / CV',
-      title: 'Schedule and cost variance',
-      name: 'Schedule / Cost Variance',
-      body: 'Schedule variance is in days (when the plan would have reached today’s progress). Cost variance = EV − AC; negative means cost overrun.',
-    },
-  ],
-  colors: [
-    {
-      label: 'Healthy / up to date',
-      title: 'Green',
-      body: 'The metric is in range or data was recorded within the allowed window; no action needed.',
-    },
-    {
-      label: 'Stale / needs attention',
-      title: 'Amber',
-      body: 'An adverse trend has started or recording is past the threshold; follow up soon or send a reminder.',
-    },
-    {
-      label: 'Critical',
-      title: 'Red',
-      body: 'Only for serious risk or site stoppage: negative float, SPI/CPI below 0.85, material stock-out or critical NCR. Needs immediate action.',
-    },
-    {
-      label: 'Not connected',
-      title: 'Gray',
-      body: 'This section’s data is not recorded or connected yet. Instead of a misleading zero, we show “data not connected yet”.',
-    },
-  ],
-  colorsNote:
-    'Each color also has text and status icons so meaning is not color-only. The thin bar on alert cards uses the same palette: red for critical, amber for needs attention.',
-  quickLinks: 'Quick links',
-  shortcutsTitle: 'Keyboard shortcuts',
-  shortcutOpen: 'Open this help panel',
-  shortcutClose: 'Close help, tour or menus',
-  shortcutTour: 'Next / previous tour step',
-  tipsTitle: 'Tips',
-  tipHealthLead: 'Health bar',
-  tipHealth: ' or a metric card to jump straight to that section’s detail page.',
-  tipPeriodLead: 'Header time range',
-  tipPeriod: ' marks alerts recorded in that range as “fresh”; active alerts are never hidden.',
-  tipRefresh: 'Data refreshes every 5 minutes and when you return to this tab; the header sync button refreshes immediately.',
-  tipInfoLead: 'i',
-  tipInfoPrefix: 'The ',
-  tipInfo: ' icon next to each card title explains the data source and how it is calculated.',
-  tipOnEach: 'On each pillar ',
-  unavailableTitle: 'Sections not yet in the menu:',
-  links: {
-    alerts: { label: 'All alerts', description: 'Full alert list with domain and severity filters' },
-    background: { label: 'Calculation background', description: 'Formula and line-by-line math for every dashboard figure' },
-    store: { label: 'Data table (Store)', description: 'Progress, weekly commitment and PPC per activity from the shared source' },
-    estimate: { label: 'Estimate & cost control', description: 'Contract value, BAC, actual cost and EAC' },
-    inbox: { label: 'My inbox', description: 'Pending decisions and approvals' },
-    evm: { label: 'Earned value metrics', description: 'SPI, CPI and activity detail' },
-    scheduleIntel: { label: 'Schedule intelligence & critical path', description: 'Critical activities and float' },
-    attendance: { label: 'Workforce & attendance', description: 'Today’s site presence and gate traffic' },
-    inventory: { label: 'Warehouse & materials', description: 'Stock and below-minimum items' },
-    invoices: { label: 'Employer invoices', description: 'Sent, pending and paid' },
-  },
-} as const
 
-export const MANAGER_HELP_COPY = makeLiveCopy({ fa: HELP_FA, en: HELP_EN as unknown as typeof HELP_FA })
 
 const PUNCT_FA = {
   percent: '٪',
@@ -375,17 +212,9 @@ const PUNCT_FA = {
   semi: '؛ ',
   colon: ' · ',
 } as const
+export const MANAGER_PUNCT = makeLiveCopy({ fa: PUNCT_FA })
 
-const PUNCT_EN = {
-  percent: '%',
-  list: ', ',
-  comma: ',',
-  dash: ' — ',
-  semi: '; ',
-  colon: ' · ',
-} as const
 
-export const MANAGER_PUNCT = makeLiveCopy({ fa: PUNCT_FA, en: PUNCT_EN as unknown as typeof PUNCT_FA })
 
 const DAILY_REPORTS_FA = {
   title: 'گزارش‌های روزانه کارگاه',
@@ -406,30 +235,11 @@ const DAILY_REPORTS_FA = {
   noNote: 'بدون متن یادداشت',
   loading: 'در حال بارگذاری…',
 } as const
+export const MANAGER_HELP_COPY = makeLiveCopy({ fa: HELP_FA })
 
-const DAILY_REPORTS_EN = {
-  title: 'Site daily reports',
-  hint: 'Manager approval is currently off — the supervisor archives directly with “Final approve & archive”.',
-  disabledBanner: 'Manager approval for daily reports is currently disabled.',
-  pendingTitle: 'Awaiting your approval',
-  archiveTitle: 'Submitted archive',
-  approveCta: 'Approve report',
-  approveOk: 'Report approved',
-  approveFailed: 'Failed to approve report',
-  loadFailed: 'Failed to load reports',
-  emptyPending: 'No report awaiting approval.',
-  emptyArchive: 'No report submitted yet.',
-  statusSubmitted: 'Archived',
-  statusApproved: 'Archived',
-  backToManager: 'Back to manager dashboard',
-  selectProject: 'Select a project from the top of the page first.',
-  noNote: 'No note text',
-  loading: 'Loading…',
-} as const
 
 export const MANAGER_DAILY_REPORTS_COPY = makeLiveCopy({
   fa: DAILY_REPORTS_FA,
-  en: DAILY_REPORTS_EN as unknown as typeof DAILY_REPORTS_FA,
 })
 
 const PERIOD_WORDS_FA: Record<ManagerPeriod, { current: string; previous: string }> = {
@@ -438,15 +248,8 @@ const PERIOD_WORDS_FA: Record<ManagerPeriod, { current: string; previous: string
   month: { current: 'این ماه', previous: 'ماه قبل' },
 }
 
-const PERIOD_WORDS_EN: Record<ManagerPeriod, { current: string; previous: string }> = {
-  today: { current: 'Today', previous: 'Yesterday' },
-  week: { current: 'This week', previous: 'Last week' },
-  month: { current: 'This month', previous: 'Last month' },
-}
-
 export const PERIOD_WORDS = makeLiveCopy({
   fa: PERIOD_WORDS_FA,
-  en: PERIOD_WORDS_EN as unknown as typeof PERIOD_WORDS_FA,
 })
 
 const PERIOD_REPORT_TITLES_FA: Record<ManagerPeriod, string> = {
@@ -455,15 +258,8 @@ const PERIOD_REPORT_TITLES_FA: Record<ManagerPeriod, string> = {
   month: 'گزارش ماه جاری',
 }
 
-const PERIOD_REPORT_TITLES_EN: Record<ManagerPeriod, string> = {
-  today: 'Today’s report',
-  week: 'Current week report',
-  month: 'Current month report',
-}
-
 export const PERIOD_REPORT_TITLES = makeLiveCopy({
   fa: PERIOD_REPORT_TITLES_FA,
-  en: PERIOD_REPORT_TITLES_EN as unknown as typeof PERIOD_REPORT_TITLES_FA,
 })
 
 const DASHBOARD_FA = {
@@ -473,14 +269,7 @@ const DASHBOARD_FA = {
     'هنوز پروژه‌ای به شما تخصیص داده نشده است. از ادمین بخواهید شما را به‌عنوان مدیر پروژه روی یک پروژه منصوب کند.',
 } as const
 
-const DASHBOARD_EN = {
-  title: 'Project manager dashboard',
-  emptyTitle: 'Manager dashboard',
-  emptyDescription:
-    'No project is assigned to you yet. Ask an admin to appoint you as project manager on a project.',
-} as const
 
 export const DASHBOARD_CONFIG = makeLiveCopy({
   fa: DASHBOARD_FA,
-  en: DASHBOARD_EN as unknown as typeof DASHBOARD_FA,
 })

@@ -10,30 +10,8 @@ import type { FormLocale } from '@/features/project-init/lib/i18n/types'
 import { makeLiveCopy } from '@/shared/lib/i18n/make-live-copy'
 import { pickMessages } from '@/shared/lib/i18n/pick-messages'
 
-const UI_EN = {
-  windKmh: (label: string) => `${label} km/h`,
-  humidityPct: (label: string) => `${label}%`,
-  today: 'Today',
-  ariaLabel: 'Weather',
-  loading: 'Loading weather…',
-  humidity: 'Humidity',
-  wind: 'Wind',
-  past7: 'Past 7 days',
-  next7: 'Next 7 days',
-  chipTitle: (name: string | undefined, description: string, humidity: string, wind: string) =>
-    `${name} · ${description} · humidity ${humidity} · wind ${wind}`,
-  status: 'Weather',
-  weather: 'Weather',
-  reasonsSuffix: (joined: string) => ` (${joined})`,
-  listSep: ', ',
-  inserting: 'Inserting weather…',
-  bannerLine: (name: string, description: string, temp: string) =>
-    `Weather · ${name} · ${description} · ${temp}°`,
-  loadFailed: 'Failed to load weather.',
-  tehran: 'Tehran',
-}
 
-const UI_FA: typeof UI_EN = {
+const UI_FA = {
   windKmh: (label: string) => `${label} کیلومتر/ساعت`,
   humidityPct: (label: string) => `${label}٪`,
   today: 'امروز',
@@ -58,11 +36,10 @@ const UI_FA: typeof UI_EN = {
 
 export const WEATHER_COPY = makeLiveCopy({
   fa: UI_FA,
-  en: UI_EN as unknown as typeof UI_FA,
 })
 
-export function getWeatherUi(locale: FormLocale): typeof UI_EN {
-  return pickMessages(locale, { fa: UI_FA, en: UI_EN, de: UI_EN })
+export function getWeatherUi(locale: FormLocale): typeof UI_FA {
+  return pickMessages(locale, { fa: UI_FA })
 }
 
 type ConditionKey =
@@ -75,16 +52,6 @@ type ConditionKey =
   | 'clouds'
   | 'unknown'
 
-const CONDITION_EN: Record<ConditionKey, string> = {
-  thunder: 'Thunderstorm',
-  drizzle: 'Drizzle',
-  rain: 'Rain',
-  snow: 'Snow',
-  fog: 'Fog',
-  clear: 'Clear',
-  clouds: 'Cloudy',
-  unknown: 'Unknown',
-}
 
 const CONDITION_FA: Record<ConditionKey, string> = {
   thunder: 'رعدوبرق',
@@ -110,26 +77,11 @@ export function conditionKeyFor(weatherId: number): ConditionKey {
 
 export function conditionLabel(weatherId: number, locale: FormLocale): string {
   const key = conditionKeyFor(weatherId)
-  return pickMessages(locale, { fa: CONDITION_FA, en: CONDITION_EN, de: CONDITION_EN })[key]
+  return pickMessages(locale, { fa: CONDITION_FA })[key]
 }
 
-const RISK_EN = {
-  heavyRain: 'Heavy rain',
-  thunder: 'Thunderstorm',
-  veryStrongWind: 'Very strong wind',
-  heavySnow: 'Heavy snow',
-  snow: 'Snow',
-  rain: 'Rain',
-  moderateWind: 'Moderate wind',
-  severeTitle: 'Outdoor work warning',
-  severeMessage:
-    'Weather is unsuitable. Stop concrete pouring, façade work and other outdoor activities.',
-  cautionTitle: 'Outdoor work caution',
-  cautionMessage:
-    'Conditions are not ideal for concrete pouring and outdoor work; proceed carefully or reschedule.',
-}
 
-const RISK_FA: typeof RISK_EN = {
+const RISK_FA = {
   heavyRain: 'بارندگی شدید',
   thunder: 'رعدوبرق',
   veryStrongWind: 'باد خیلی تند',
@@ -144,20 +96,12 @@ const RISK_FA: typeof RISK_EN = {
     'هوا برای بتن‌ریزی و کارهای فضای باز مساعد نیست؛ با احتیاط ادامه دهید یا برنامه را جابه‌جا کنید.',
 }
 
-export function getWeatherRiskCopy(locale: FormLocale): typeof RISK_EN {
-  return pickMessages(locale, { fa: RISK_FA, en: RISK_EN, de: RISK_EN })
+export function getWeatherRiskCopy(locale: FormLocale): typeof RISK_FA {
+  return pickMessages(locale, { fa: RISK_FA })
 }
 
-const STAMP_EN = {
-  prefix: 'Weather:',
-  humidity: (v: string) => `humidity ${v}`,
-  wind: (v: string) => `wind ${v}`,
-  windKmh: (v: string) => `${v} km/h`,
-  weatherDeg: (desc: string, temp: string) => `${desc}, ${temp}°`,
-  windSigns: (v: string) => `Wind ${v} km/h`,
-}
 
-const STAMP_FA: typeof STAMP_EN = {
+const STAMP_FA = {
   prefix: 'وضعیت هوا:',
   humidity: (v: string) => `رطوبت ${v}`,
   wind: (v: string) => `باد ${v}`,
@@ -166,6 +110,6 @@ const STAMP_FA: typeof STAMP_EN = {
   windSigns: (v: string) => `باد ${v} کیلومتر بر ساعت`,
 }
 
-export function getWeatherStampCopy(locale: FormLocale): typeof STAMP_EN {
-  return pickMessages(locale, { fa: STAMP_FA, en: STAMP_EN, de: STAMP_EN })
+export function getWeatherStampCopy(locale: FormLocale): typeof STAMP_FA {
+  return pickMessages(locale, { fa: STAMP_FA })
 }

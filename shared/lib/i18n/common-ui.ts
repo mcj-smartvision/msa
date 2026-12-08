@@ -25,24 +25,7 @@ const FA = {
   back: 'بازگشت',
 } as const
 
-const EN = {
-  loading: 'Loading…',
-  loadingDots: 'Loading...',
-  loadingDashboard: 'Loading your dashboard...',
-  loadingFailed: 'Failed to load',
-  error: 'Error',
-  noProject: 'No project selected.',
-  noActiveProject: 'No active project is assigned.',
-  retry: 'Try again',
-  retryAgain: 'Retry',
-  save: 'Save',
-  saving: 'Saving...',
-  cancel: 'Cancel',
-  details: 'Details',
-  back: 'Back',
-}
 
 export const COMMON_UI = makeLiveCopy({
   fa: FA,
-  en: EN as unknown as typeof FA,
 })

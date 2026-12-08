@@ -9,58 +9,6 @@
 import type { FormLocale } from '@/features/project-init/lib/i18n/types'
 import type { PayableStatus, PayableType, PaymentMethod } from '@/features/finance/lib/payable-types'
 
-const EN = {
-  title: 'Contractor Payables',
-  pageDescription:
-    'Track unpaid contractor liabilities separately from expenses. Payment reduces the payable — it does not erase the recognized cost.',
-  backToDashboard: 'Accountant Dashboard',
-  manageExpenses: 'Expense Management',
-  selectProject: 'Project',
-  noProject: 'No active project assigned.',
-  loadError: 'Failed to load payables.',
-  saveError: 'Failed to save.',
-  successSaved: 'Saved successfully.',
-  successPayment: 'Payment recorded. Liability balance updated.',
-  // Summary
-  totalRecognized: 'Recognized contractor costs',
-  totalOpen: 'Open liabilities',
-  totalPaid: 'Paid to contractors',
-  overdueAmount: 'Overdue balance',
-  // Table
-  tableTitle: 'Payables list',
-  contractor: 'Contractor',
-  amount: 'Amount (Rial)',
-  paidAmount: 'Paid',
-  remaining: 'Remaining',
-  dueDate: 'Due date',
-  status: 'Status',
-  description: 'Description',
-  relatedDoc: 'Related document',
-  billDate: 'Bill date',
-  type: 'Type',
-  actions: 'Actions',
-  empty: 'No contractor payables yet.',
-  // Actions
-  addPayable: 'New payable',
-  recordPayment: 'Record payment',
-  cancelPayable: 'Cancel',
-  viewPayments: 'Payments',
-  // Form
-  formTitle: 'Register contractor payable',
-  paymentTitle: 'Record payment against payable',
-  paymentAmount: 'Payment amount (Rial)',
-  paymentDate: 'Payment date',
-  paymentMethod: 'Method',
-  reference: 'Reference',
-  notes: 'Notes',
-  save: 'Save',
-  cancel: 'Cancel',
-  saving: 'Saving…',
-  search: 'Search contractor / description',
-  allStatuses: 'All statuses',
-  ruleHint:
-    'Example: plaster contractor owed 50,000,000 — stays as an open payable until cash is paid, even if the expense is already recognized.',
-} as const
 
 const FA = {
   title: 'بدهی پیمانکاران',
@@ -120,14 +68,6 @@ const STATUS_FA: Record<PayableStatus, string> = {
   check_issued: 'چک صادر شده',
 }
 
-const STATUS_EN: Record<PayableStatus, string> = {
-  open: 'Open',
-  partial: 'Partial',
-  settled: 'Settled',
-  overdue: 'Overdue',
-  cancelled: 'Cancelled',
-  check_issued: 'Check issued',
-}
 
 const TYPE_FA: Record<PayableType, string> = {
   payable: 'بدهی',
@@ -135,11 +75,6 @@ const TYPE_FA: Record<PayableType, string> = {
   accrued_expense: 'هزینه تعهدی',
 }
 
-const TYPE_EN: Record<PayableType, string> = {
-  payable: 'Payable',
-  check_payable: 'Check payable',
-  accrued_expense: 'Accrued expense',
-}
 
 const METHOD_FA: Record<PaymentMethod, string> = {
   cash: 'نقد',
@@ -148,12 +83,6 @@ const METHOD_FA: Record<PaymentMethod, string> = {
   other: 'سایر',
 }
 
-const METHOD_EN: Record<PaymentMethod, string> = {
-  cash: 'Cash',
-  transfer: 'Transfer',
-  check: 'Check',
-  other: 'Other',
-}
 
 export function getPayableMessages(locale: FormLocale) {
   return FA
@@ -162,7 +91,7 @@ export function getPayableMessages(locale: FormLocale) {
 export type PayableMessages = typeof FA
 
 export function getPayableStatusLabel(status: string, locale: FormLocale): string {
-  const map = locale === 'fa' ? STATUS_FA : STATUS_EN
+  const map = STATUS_FA
   if (status in map) return map[status as PayableStatus]
   // Legacy
   if (status === 'Unpaid') return map.open
@@ -172,11 +101,9 @@ export function getPayableStatusLabel(status: string, locale: FormLocale): strin
 }
 
 export function getPayableTypeLabel(type: PayableType, locale: FormLocale): string {
-  if (locale === 'fa') return TYPE_FA[type]
-  return TYPE_EN[type]
+  return TYPE_FA[type]
 }
 
 export function getPaymentMethodLabel(method: PaymentMethod, locale: FormLocale): string {
-  if (locale === 'fa') return METHOD_FA[method]
-  return METHOD_EN[method]
+  return METHOD_FA[method]
 }

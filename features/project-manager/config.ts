@@ -163,39 +163,8 @@ const PM_SUBCONTRACTORS_FA = {
   fullPagePrefix: 'صفحه کامل:',
   fullPageLink: 'مدیریت پیمانکاران',
 }
-
-const PM_SUBCONTRACTORS_EN: typeof PM_SUBCONTRACTORS_FA = {
-  standardsDefault: 'Follow drawings, specs, site HSE, and issued schedule.',
-  loadFailed: 'Failed to load subcontractors. Run migration 42?',
-  contractTitle: (name: string) => `Contract — ${name}`,
-  saveFailed: 'Save failed',
-  title: 'Project subcontractors',
-  hint: 'Register subcontractors, attach contracts, export standard summary — required before releasing instructions.',
-  add: 'Add subcontractor',
-  missingTables: 'If tables are missing: run database/42-project-subcontractors.sql in Supabase.',
-  name: 'Name *',
-  trade: 'Trade',
-  tradePlaceholder: 'e.g. tiling, structure',
-  contact: 'Contact',
-  phone: 'Phone',
-  contractNo: 'Contract no.',
-  contractValue: 'Contract value',
-  start: 'Start',
-  end: 'End',
-  scope: 'Scope summary',
-  standards: 'Standards',
-  attach: 'Attach contract file',
-  save: 'Save subcontractor & contract',
-  loading: 'Loading…',
-  empty: 'No subcontractors registered yet. You cannot “send to subcontractor” until one is registered.',
-  export: 'Export',
-  fullPagePrefix: 'Full page:',
-  fullPageLink: 'Subcontractors',
-}
-
 export const PM_SUBCONTRACTORS_COPY = {
   fa: PM_SUBCONTRACTORS_FA,
-  en: PM_SUBCONTRACTORS_EN,
 } as const
 
 export const CONTROLS_KPI_COPY = {

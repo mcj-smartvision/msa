@@ -9,120 +9,6 @@
 import type { FormLocale } from '@/features/project-init/lib/i18n/types'
 import type { AccountingDocumentStatus } from '@/features/finance/lib/expense-types'
 
-const EN = {
-  title: 'Expense Management',
-  pageDescription:
-    'Manage project expenses with draft → finalize locking, corrections, and full audit history.',
-  backToDashboard: 'Accountant Dashboard',
-  selectProject: 'Project',
-  noProject: 'No active project assigned.',
-  loadError: 'Failed to load expenses.',
-  saveError: 'Failed to save.',
-  successSaved: 'Saved successfully.',
-  successFinalized: 'Document finalized and locked.',
-  successCancelled: 'Document cancelled.',
-  successCorrection: 'Correction document created.',
-  successReversed: 'Document reversed.',
-  successImported: 'Import completed.',
-  // Filters
-  filters: 'Filters',
-  category: 'Category',
-  dateFrom: 'From date',
-  dateTo: 'To date',
-  supplier: 'Supplier / Vendor',
-  status: 'Document status',
-  search: 'Search',
-  searchPlaceholder: 'Document no, invoice, description…',
-  costType: 'Cost type',
-  all: 'All',
-  applyFilters: 'Apply',
-  clearFilters: 'Clear',
-  // Table
-  tableTitle: 'Expense documents',
-  documentNo: 'Document No.',
-  invoiceNo: 'Invoice No.',
-  date: 'Date',
-  amount: 'Amount (Rial)',
-  description: 'Description',
-  actions: 'Actions',
-  empty: 'No expense documents found.',
-  locked: 'Locked',
-  duplicate: 'Duplicate',
-  correctionOf: 'Correction of',
-  reversalOf: 'Reversal of',
-  // Pagination / sort
-  page: 'Page',
-  of: 'of',
-  rowsPerPage: 'Rows per page',
-  sortBy: 'Sort by',
-  // Actions
-  view: 'View',
-  editDraft: 'Edit draft',
-  finalize: 'Finalize',
-  submit: 'Submit',
-  createCorrection: 'Create correction',
-  cancelDoc: 'Cancel',
-  reverse: 'Reverse',
-  exportPdf: 'Export PDF',
-  exportCsv: 'Export CSV',
-  exportExcel: 'Export Excel',
-  importCsv: 'Import CSV/Excel',
-  addExpense: 'New expense',
-  // Form
-  formTitle: 'Expense document',
-  formEditTitle: 'Edit draft expense',
-  saveDraft: 'Save draft',
-  saving: 'Saving…',
-  cancel: 'Cancel',
-  reason: 'Reason',
-  reasonRequired: 'Reason is required.',
-  amountRequired: 'Amount must be greater than zero.',
-  // Detail
-  detailTitle: 'Sales invoice',
-  auditHistory: 'Audit / revisions',
-  lineItems: 'Line items',
-  noLines: 'No line items.',
-  noRevisions: 'No revisions yet.',
-  createdAt: 'Created',
-  finalizedAt: 'Finalized',
-  // Duplicate
-  duplicateWarning: 'Possible duplicate detected',
-  duplicateForce: 'Save anyway (will be flagged)',
-  markDuplicate: 'Mark as duplicate & cancel',
-  // Import
-  importTitle: 'Import expenses',
-  importPreview: 'Preview',
-  importValidate: 'Validate',
-  importConfirm: 'Import valid rows',
-  importMapping: 'Column mapping',
-  importErrors: 'Error report',
-  importFile: 'Choose CSV file',
-  // Status help
-  statusHelp:
-    'Draft = editable. Submitted/Finalized = locked. Use correction, reversal, or cancellation after finalize.',
-  confirmFinalize: 'Finalize and lock this document? It cannot be edited afterwards.',
-  confirmCancel: 'Cancel this document? This is a soft cancel (not a hard delete).',
-  legacyTitle: 'Previous costs found',
-  legacyHint:
-    'Costs registered before Expense Management are stored in the old cost table. Import them into this project’s expense documents.',
-  legacyCount: 'legacy cost(s)',
-  migrateLegacy: 'Import previous costs',
-  migrateSuccess: 'Previous costs imported into Expense Management.',
-  activeProject: 'Active project',
-  // AI scan
-  scanTitle: 'Scan invoice / receipt',
-  scanHint:
-    'Take a photo or upload an image. AI fills the form as a draft — review and edit before saving.',
-  takePhoto: 'Take photo',
-  uploadPhoto: 'Upload image',
-  analyzeWithAi: 'Analyze with AI',
-  analyzing: 'Analyzing…',
-  analyzeError: 'Could not read the document. Fill the form manually or try another photo.',
-  analyzeSuccess: 'Fields pre-filled from the image. Please review before saving.',
-  clearScan: 'Clear photo',
-  aiDraftBadge: 'AI draft — confirm before save',
-  invoicePreview: 'Invoice preview — compare with the photo before saving',
-} as const
 
 const FA = {
   title: 'مدیریت هزینه‌ها',
@@ -238,14 +124,6 @@ const STATUS_FA: Record<AccountingDocumentStatus, string> = {
   reversed: 'برگشت‌خورده',
 }
 
-const STATUS_EN: Record<AccountingDocumentStatus, string> = {
-  draft: 'Draft',
-  submitted: 'Submitted',
-  finalized: 'Finalized',
-  corrected: 'Corrected',
-  cancelled: 'Cancelled',
-  reversed: 'Reversed',
-}
 
 export function getExpenseMessages(locale: FormLocale) {
   return FA
@@ -257,6 +135,5 @@ export function getExpenseStatusLabel(
   status: AccountingDocumentStatus,
   locale: FormLocale
 ): string {
-  if (locale === 'fa') return STATUS_FA[status]
-  return STATUS_EN[status]
+  return STATUS_FA[status]
 }

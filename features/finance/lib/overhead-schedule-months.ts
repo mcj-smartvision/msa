@@ -29,24 +29,9 @@ const JALALI_MONTHS_FA = [
   'اسفند',
 ] as const
 
-const JALALI_MONTHS_EN = [
-  'Farvardin',
-  'Ordibehesht',
-  'Khordad',
-  'Tir',
-  'Mordad',
-  'Shahrivar',
-  'Mehr',
-  'Aban',
-  'Azar',
-  'Dey',
-  'Bahman',
-  'Esfand',
-] as const
 
 const MONTH_INDEX = new Map<string, number>([
   ...JALALI_MONTHS_FA.map((name, index) => [name, index + 1] as const),
-  ...JALALI_MONTHS_EN.map((name, index) => [name, index + 1] as const),
 ])
 
 export function parseOverheadMonthLabel(label: string): { jm: number; jy: number | null } | null {

@@ -15,16 +15,9 @@ const PUNCT_FA = {
   arabicDigits: '٠١٢٣٤٥٦٧٨٩',
 } as const
 
-const PUNCT_EN = {
-  percent: '%',
-  listSep: ', ',
-  persianDigits: '۰۱۲۳۴۵۶۷۸۹',
-  arabicDigits: '٠١٢٣٤٥٦٧٨٩',
-} as const
 
 export const SUPERVISOR_PUNCT = makeLiveCopy({
   fa: PUNCT_FA,
-  en: PUNCT_EN as unknown as typeof PUNCT_FA,
 })
 
 const COPY_FA = {
@@ -82,64 +75,9 @@ const COPY_FA = {
   loadingMap: 'بارگذاری نقشه…',
 } as const
 
-const COPY_EN = {
-  pct: (n: string | number) => `${n}${PUNCT_EN.percent}`,
-  labeledPct: (label: string, n: string | number) => `${label}: ${n}${PUNCT_EN.percent}`,
-  weekN: (n: string) => `Week ${n}`,
-  notReached: 'Not reached yet',
-  dayProgress: 'Day progress',
-  cumulative: 'Cumulative',
-  currentWeek: '(current)',
-  weekProgress: 'Week progress:',
-  cumulativeColon: 'Cumulative:',
-  start: 'Start:',
-  finish: 'Finish:',
-  locationPrefix: 'Location:',
-  recorded: 'Recorded',
-  todayCumulativePct: 'Today’s cumulative progress %',
-  todayRecord: 'Today’s record',
-  todayProgress: 'Today’s progress:',
-  waitingToday: 'Awaiting today’s record',
-  edit: 'Edit',
-  cancel: 'Cancel',
-  between: (min: string, max: string) => `Enter a number between ${min} and ${max}`,
-  selectProject: 'Select a project first.',
-  todayReportDate: 'Today — daily report date',
-  reportableActivity: 'Reportable activity',
-  remainingToday: (n: string) => `${n} activities left to record today`,
-  hintStrong: 'Current-period activities',
-  hintBefore: 'All ',
-  hintAfter: ' and earlier work not yet at 100% appear here.',
-  hintLine2:
-    'When a previous activity hits 100%, the next one becomes available for % entry even before its planned start.',
-  filterAll: (n: string) => `All (${n})`,
-  filterCurrent: (n: string) => `Current period (${n})`,
-  filterPast: (n: string) => `Earlier work (${n})`,
-  noSubItems:
-    'No technical-office sub-items yet — define them under Technical Office → Schedule.',
-  sectionHeader: 'Activity header',
-  itemSaved: 'This item was saved.',
-  voicePct: (name: string, pct: number) => `${name}: ${pct}${PUNCT_EN.percent}`,
-  previousReports: 'Previously recorded reports',
-  activityCol: 'Activity (latest schedule version)',
-  legendDayPct: ' cumulative % recorded that day',
-  legendWindow: 'That activity’s window on the schedule',
-  today: 'Today',
-  friday: 'Friday',
-  recordedHoliday: 'Recorded holiday',
-  grayParents: 'Gray rows are parents; their % is computed from children.',
-  totalProgress: 'Total progress',
-  quickProgress: 'Quick project progress view',
-  sameWeighted: 'Same weighted average as the curve above to today',
-  donePct: (n: string) => `Done ${n}${PUNCT_EN.percent}`,
-  remainingPct: (n: string) => `Remaining ${n}${PUNCT_EN.percent}`,
-  pick: 'Select',
-  loadingMap: 'Loading map…',
-} as const
 
 export const SUPERVISOR_COPY = makeLiveCopy({
   fa: COPY_FA,
-  en: COPY_EN as unknown as typeof COPY_FA,
 })
 
 const ZONE_FA = {
@@ -154,21 +92,9 @@ const ZONE_FA = {
   saveText: 'ثبت متن',
 } as const
 
-const ZONE_EN = {
-  discipline: 'Drawing discipline',
-  pickDrawing: 'Select drawing — preview (technical-office upload)',
-  noDrawingsInDiscipline: 'No technical-office drawing uploaded in this discipline yet.',
-  zoneColor: 'Zone color:',
-  drawTool: 'Draw tool:',
-  zoneShape: 'Zone shape:',
-  marking: 'Markup:',
-  eraseMarks: 'Clear marks',
-  saveText: 'Save text',
-} as const
 
 export const ZONE_MAP_COPY = makeLiveCopy({
   fa: ZONE_FA,
-  en: ZONE_EN as unknown as typeof ZONE_FA,
 })
 
 const PREVIEW_FA = {
@@ -178,14 +104,7 @@ const PREVIEW_FA = {
   previewUnavailable: 'پیش‌نمایش در دسترس نیست',
 } as const
 
-const PREVIEW_EN = {
-  dwgUnsupported: 'DWG preview is not supported in the browser',
-  dwgHint: 'The uploaded file is saved — use a PDF drawing for zoning.',
-  improvingQuality: 'Improving quality…',
-  previewUnavailable: 'Preview unavailable',
-} as const
 
 export const DRAWING_PREVIEW_COPY = makeLiveCopy({
   fa: PREVIEW_FA,
-  en: PREVIEW_EN as unknown as typeof PREVIEW_FA,
 })

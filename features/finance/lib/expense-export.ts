@@ -95,11 +95,11 @@ export function buildExpenseDocumentHtml(
   const title = isFa ? 'فاکتور فروش' : 'Sales Invoice'
   const items = [...(doc.expense_items ?? [])].sort((a, b) => a.line_no - b.line_no)
   const displayDate = formatScheduleDate(doc.document_date, calendar)
-  const weekday = getInvoiceWeekday(doc.document_date, isFa ? 'fa' : 'en')
+  const weekday = getInvoiceWeekday(doc.document_date)
   const totalToman = rialToToman(doc.amount)
   const amountWords = isFa
     ? tomanAmountToPersianWords(totalToman)
-    : `${formatInvoiceNumber(totalToman, 'en')} Tomans`
+    : `${formatInvoiceNumber(totalToman)} Tomans`
   const invoiceNo = escapeHtml(doc.invoice_no || doc.document_no || '—')
   const projectName = escapeHtml(options.projectName || '—')
   const supplier = escapeHtml(doc.supplier_name || '')
@@ -164,15 +164,15 @@ export function buildExpenseDocumentHtml(
             const qty = lineQty(item)
             const unitToman = rialToToman(item.unit_price)
             const lineToman = rialToToman(item.amount)
-            const calc = `${formatInvoiceNumber(qty, locale)} × ${formatInvoiceNumber(unitToman, locale)}`
+            const calc = `${formatInvoiceNumber(qty)} × ${formatInvoiceNumber(unitToman)}`
             return `<tr>
           <td>${item.line_no || idx + 1}</td>
           <td class="desc">${escapeHtml(item.description || '—')}</td>
           <td>${escapeHtml(item.unit || '—')}</td>
-          <td>${formatInvoiceNumber(qty, locale)}</td>
-          <td>${formatInvoiceNumber(unitToman, locale)}</td>
+          <td>${formatInvoiceNumber(qty)}</td>
+          <td>${formatInvoiceNumber(unitToman)}</td>
           <td class="calc">${calc}</td>
-          <td>${formatInvoiceNumber(lineToman, locale)}</td>
+          <td>${formatInvoiceNumber(lineToman)}</td>
         </tr>`
           })
           .join('')
@@ -286,7 +286,7 @@ export function buildExpenseDocumentHtml(
         ${rowsHtml}
         <tr>
           <td colspan="6" class="total-label">${labels.grandTotal}</td>
-          <td><strong>${formatInvoiceNumber(totalToman, locale)}</strong></td>
+          <td><strong>${formatInvoiceNumber(totalToman)}</strong></td>
         </tr>
       </tbody>
     </table>

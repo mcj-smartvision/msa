@@ -19,16 +19,6 @@ export type ProjectManagerMessages = {
   emptyAssign: string
 }
 
-const EN: ProjectManagerMessages = {
-  title: 'Project Manager Dashboard',
-  description: 'Project management workspace.',
-  executiveTitle: 'Project health',
-  refresh: 'Refresh',
-  loading: 'Loading EVM indicators…',
-  asOf: (isoDate) => `As of ${isoDate}`,
-  evmLoadFailed: 'Failed to load EVM indicators',
-  emptyAssign: 'Ask an admin to assign you as Project Manager on a project.',
-}
 
 const FA: ProjectManagerMessages = {
   title: 'داشبورد مدیر پروژه',

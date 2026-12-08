@@ -9,39 +9,8 @@
 import type { FormLocale } from '@/features/project-init/lib/i18n/types'
 import { pickMessages } from '@/shared/lib/i18n/pick-messages'
 
-const EN = {
-  controlCenter: 'Control Center',
-  members: 'Members',
-  projects: 'Projects',
-  dashboard: 'Dashboard',
-  allProjects: 'All Projects',
-  loadingProjects: 'Loading projects',
-  project: 'Project',
-  selectProject: 'Select project',
-  calendar: 'Calendar',
-  listSep: ', ',
-  lastLogin: 'Last site login',
-  lastLoginLoading: 'Loading...',
-  lastLoginUnset: 'Not recorded',
-  signOut: 'Sign out',
-  voice: {
-    noAudio: 'No audio was recorded. Please try again.',
-    recordFailed: 'Recording failed.',
-    micDenied: 'Microphone access denied. Check the browser microphone permission.',
-    transcribeFailed: 'Transcription failed.',
-    noSpeech: 'No speech was recognized. Please try again.',
-    transcribing: 'Transcribing…',
-    voiceInput: 'Voice input',
-    stopConvert: 'Stop & convert',
-    recording: 'Recording…',
-    appendHint: 'Text will be appended',
-    reviewHint: 'Review the transcript and edit if needed:',
-    confirmInsert: 'Confirm & insert',
-    discard: 'Discard',
-  },
-}
 
-const FA: typeof EN = {
+const FA = {
   controlCenter: 'Control Center',
   members: 'اعضا',
   projects: 'پروژه‌ها',
@@ -73,37 +42,6 @@ const FA: typeof EN = {
   },
 }
 
-const DE: typeof EN = {
-  controlCenter: 'Control Center',
-  members: 'Mitglieder',
-  projects: 'Projekte',
-  dashboard: 'Dashboard',
-  allProjects: 'Alle Projekte',
-  loadingProjects: 'Projekte werden geladen',
-  project: 'Projekt',
-  selectProject: 'Projekt wählen',
-  calendar: 'Kalender',
-  listSep: ', ',
-  lastLogin: 'Letzte Anmeldung',
-  lastLoginLoading: 'Wird geladen...',
-  lastLoginUnset: 'Nicht erfasst',
-  signOut: 'Abmelden',
-  voice: {
-    noAudio: 'Keine Audioaufnahme. Bitte erneut versuchen.',
-    recordFailed: 'Aufnahme fehlgeschlagen.',
-    micDenied: 'Mikrofonzugriff verweigert. Bitte Browserberechtigung prüfen.',
-    transcribeFailed: 'Transkription fehlgeschlagen.',
-    noSpeech: 'Keine Sprache erkannt. Bitte erneut versuchen.',
-    transcribing: 'Wird transkribiert…',
-    voiceInput: 'Spracheingabe',
-    stopConvert: 'Stoppen & umwandeln',
-    recording: 'Aufnahme läuft…',
-    appendHint: 'Text wird angehängt',
-    reviewHint: 'Transkription prüfen und bei Bedarf bearbeiten:',
-    confirmInsert: 'Bestätigen & einfügen',
-    discard: 'Verwerfen',
-  },
-}
 
 export type ChromeMessages = typeof FA
 
