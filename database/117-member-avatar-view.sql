@@ -1,7 +1,10 @@
 -- =====================================================
--- Member avatar support
+-- Member avatar support (REQUIRED for personal photos)
 -- Run in Supabase SQL Editor after migration 55
 -- =====================================================
+
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS avatar_url TEXT;
 
 DROP VIEW IF EXISTS public.v_project_members_with_positions;
 
