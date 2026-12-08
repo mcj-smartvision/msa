@@ -16,17 +16,22 @@ import type { ViewAsHeaderInfo } from '@/shared/types/dashboard'
 
 export function DashboardLayoutShell({
   email,
+  displayName,
   isAdmin,
   viewAs = null,
   roleNavLinks = [],
   projectOptions = [],
+  projectId = null,
   children,
 }: {
   email: string
+  /** Signed-in name shown in the user chip (admin name during a position preview). */
+  displayName?: string
   isAdmin: boolean
   viewAs?: ViewAsHeaderInfo | null
   roleNavLinks?: RoleNavLink[]
   projectOptions?: { id: string; name: string }[]
+  projectId?: string | null
   children: React.ReactNode
 }) {
   const pathname = usePathname()
@@ -50,10 +55,12 @@ export function DashboardLayoutShell({
     <div className={viewAs ? 'min-h-screen bg-[#5a7088] pb-12' : 'min-h-screen bg-[#5a7088]'}>
       <DashboardHeader
         email={email}
+        displayName={displayName}
         isAdmin={isAdmin}
         viewAs={viewAs}
         roleNavLinks={roleNavLinks}
         projectOptions={projectOptions}
+        projectId={projectId}
       />
       <main
         className={

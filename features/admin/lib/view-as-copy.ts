@@ -1,24 +1,33 @@
 /**
  * @file features/admin/lib/view-as-copy.ts
- * @purpose برچسب مشاهده داشبورد اعضا توسط ادمین
+ * @purpose برچسب مشاهده داشبورد سمت‌ها توسط ادمین
  * @safe-to-edit YES
- * @affects کنترل سنتر (کشوی داشبورد پرسنل و نوار پایین)
+ * @affects کنترل سنتر (کشوی داشبورد سمت‌ها و نوار پایین)
  * @depends-on nothing
  */
 
 export const VIEW_AS_ACCOUNT_COPY = {
-  menuLabel: 'داشبورد اعضا',
-  menuAria: 'انتخاب داشبورد پرسنل',
-  hint: 'داشبورد هر نفر را دقیقاً مثل ورود خودش ببینید.',
-  search: 'جستجوی نام، سمت یا ایمیل…',
-  empty: 'عضوی پیدا نشد.',
-  loading: 'در حال بارگذاری پرسنل…',
-  failed: 'بارگذاری فهرست پرسنل ناموفق بود.',
-  noRole: 'بدون سمت',
+  menuLabel: 'داشبورد سمت‌ها',
+  menuAria: 'انتخاب داشبورد سمت‌ها',
+  hint: 'داشبورد هر سمت را با همان داده‌های اعضای آن سمت ببینید.',
+  empty: 'سمتی با داشبورد زنده پیدا نشد.',
+  loading: 'در حال بارگذاری سمت‌ها…',
+  failed: 'بارگذاری فهرست سمت‌ها ناموفق بود.',
+  noMember: 'بدون عضو',
+  peopleCount: (n: number) => `${n.toLocaleString('fa-IR-u-nu-latn')} نفر`,
   activeNow: 'در حال مشاهده',
+  adminSection: 'دسترسی ادمین',
+  adminRow: 'داشبورد ادمین',
+  adminChip: 'ادمین سایت',
+  adminHint: 'دسترسی به داشبورد همه سمت‌ها',
+  managerRow: 'داشبورد مدیر',
+  managerHint: 'نمای مدیریتی پروژه',
+  positionsSection: 'سمت‌ها',
   exit: 'خروج از حالت مشاهده',
   adminSession: 'وارد شده به عنوان ادمین',
-  viewingAs: (name: string) => `مشاهده داشبورد: ${name}`,
+  viewingAs: (role: string, project: string) =>
+    project ? `مشاهده داشبورد ${role} — ${project}` : `مشاهده داشبورد ${role}`,
   backToControl: 'بازگشت به کنترل سنتر',
-  noRoleDashboard: 'این عضو داشبورد زنده ندارد',
+  returnPill: 'بازگشت به داشبورد ادمین',
+  backToAdmin: 'بازگشت به ادمین',
 } as const

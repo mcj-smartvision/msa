@@ -75,7 +75,7 @@ export function HeaderProjectSwitcher({
   allowAll?: boolean
   /** Server-provided list — shown immediately and kept when client refresh fails. */
   initialProjects?: ProjectOption[]
-  /** Admin member preview: keep only the provided list (the member's own projects). */
+  /** Position preview: keep only the provided list (the previewed project's list). */
   locked?: boolean
 }) {
   const supabase = useSupabase()

@@ -45,15 +45,18 @@ const NAV_ROW_ACTIVE = 'bg-primary text-primary-foreground shadow-sm hover:bg-pr
 export function AdminShell({
   children,
   email,
+  name,
   viewAs = null,
 }: {
   children: ReactNode
   email?: string
+  /** Signed-in admin's display name (e.g. لیپارتا). */
+  name?: string
   viewAs?: ViewAsHeaderInfo | null
 }) {
   return (
     <ControlCenterDataProvider>
-      <AdminShellFrame email={email} viewAs={viewAs}>
+      <AdminShellFrame email={email} name={name} viewAs={viewAs}>
         {children}
       </AdminShellFrame>
     </ControlCenterDataProvider>
@@ -63,10 +66,12 @@ export function AdminShell({
 function AdminShellFrame({
   children,
   email,
+  name,
   viewAs = null,
 }: {
   children: ReactNode
   email?: string
+  name?: string
   viewAs?: ViewAsHeaderInfo | null
 }) {
   return (
@@ -85,6 +90,7 @@ function AdminShellFrame({
             <p className="text-[11px] font-semibold text-slate-800">
               {VIEW_AS_ACCOUNT_COPY.adminSession}
             </p>
+            {name ? <p className="mt-0.5 truncate text-[11px] text-slate-700">{name}</p> : null}
             {email ? (
               <p dir="ltr" className="mt-0.5 truncate font-mono text-[10px] text-slate-500">
                 {email}
@@ -98,7 +104,7 @@ function AdminShellFrame({
       {viewAs ? <ViewAsBanner viewAs={viewAs} /> : null}
 
       <div className="flex-1 flex flex-col min-w-0">
-        <AdminTopHeader email={email} viewAs={viewAs} />
+        <AdminTopHeader email={email} name={name} viewAs={viewAs} />
 
         <div className="lg:hidden border-b bg-white px-2 py-2 overflow-x-auto">
           <nav className="min-w-[280px]">
@@ -116,9 +122,11 @@ function AdminShellFrame({
 
 function AdminTopHeader({
   email,
+  name,
   viewAs = null,
 }: {
   email?: string
+  name?: string
   viewAs?: ViewAsHeaderInfo | null
 }) {
   return (
@@ -126,6 +134,7 @@ function AdminTopHeader({
       <BrandLogo size="sm" />
       <HeaderUserControls
         email={email}
+        displayName={name ?? viewAs?.adminName}
         allowAllProject={!viewAs}
         showLanguage
         showMemberDashboards

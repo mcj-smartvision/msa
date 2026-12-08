@@ -1,6 +1,6 @@
 /**
  * @file features/admin/components/view-as-banner.tsx
- * @purpose کامپوننت UI — نوار پایین صفحه: ورود به عنوان ادمین و مشاهده داشبورد عضو
+ * @purpose کامپوننت UI — نوار پایین صفحه: ورود به عنوان ادمین و مشاهده داشبورد سمت
  * @safe-to-edit CAREFUL
  * @affects کنترل سنتر و داشبورد نقش‌ها
  * @depends-on shared/types/dashboard, features/admin/lib/view-as-copy
@@ -13,7 +13,7 @@ import { ShieldCheck } from 'lucide-react'
 import type { ViewAsHeaderInfo } from '@/shared/types/dashboard'
 import { VIEW_AS_ACCOUNT_COPY as copy } from '@/features/admin/lib/view-as-copy'
 
-/** Bottom strip: admin session + whose dashboard is being previewed. */
+/** Bottom strip: admin session + which position dashboard is being previewed. */
 export function ViewAsBanner({ viewAs }: { viewAs: ViewAsHeaderInfo }) {
   const [busy, setBusy] = useState(false)
 
@@ -23,7 +23,7 @@ export function ViewAsBanner({ viewAs }: { viewAs: ViewAsHeaderInfo }) {
       await fetch('/api/admin/view-as', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ memberId: null }),
+        body: JSON.stringify({ roleKey: null }),
       })
     } finally {
       window.location.assign('/admin')
@@ -36,7 +36,10 @@ export function ViewAsBanner({ viewAs }: { viewAs: ViewAsHeaderInfo }) {
         <div className="flex min-w-0 items-center gap-2">
           <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden />
           <span className="font-semibold">{copy.adminSession}</span>
-          <span className="truncate text-white/70">· {copy.viewingAs(viewAs.name)}</span>
+          {viewAs.adminName ? <span className="text-white/80">· {viewAs.adminName}</span> : null}
+          <span className="truncate text-white/70">
+            · {copy.viewingAs(viewAs.roleLabel, viewAs.projectName)}
+          </span>
         </div>
         <button
           type="button"

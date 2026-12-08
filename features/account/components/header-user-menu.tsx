@@ -21,7 +21,7 @@ export function HeaderUserMenu({
   email,
   className,
 }: {
-  /** Overrides the login name (admin preview shows the member's name). */
+  /** Overrides the login name (admins see their own name, including during a position preview). */
   displayName?: string
   email?: string
   className?: string

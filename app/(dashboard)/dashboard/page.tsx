@@ -3,13 +3,12 @@
  * @purpose کامپوننت UI — مسیرها و layout (page)
  * @safe-to-edit CAREFUL
  * @affects مسیرها و layout
- * @depends-on shared/lib/supabase/server, shared/lib/dashboard/user-context, shared/lib/dashboard/redirect, features/dashboard/components/dashboard-client
+ * @depends-on shared/lib/supabase/server, shared/lib/dashboard/load-role-page, shared/lib/dashboard/redirect, features/dashboard/components/dashboard-client
  */
 
 import { redirect } from 'next/navigation'
 import { createClient } from '@/shared/lib/supabase/server'
-import { fetchDashboardUserContext } from '@/shared/lib/dashboard/user-context'
-import { resolveViewAsMember } from '@/shared/lib/dashboard/view-as'
+import { loadRolePageData } from '@/shared/lib/dashboard/load-role-page'
 import { resolvePostLoginPath } from '@/shared/lib/dashboard/redirect'
 import { DashboardClient } from '@/features/dashboard/components/dashboard-client'
 
@@ -21,13 +20,7 @@ export default async function DashboardPage() {
 
   if (!user?.email) redirect('/login')
 
-  const viewAs = await resolveViewAsMember(supabase, user.id)
-  const context = await fetchDashboardUserContext(
-    supabase,
-    viewAs?.userId ?? user.id,
-    viewAs?.email || user.email,
-    viewAs ? viewAs.projectId : undefined
-  )
+  const { context } = await loadRolePageData(supabase, user.id, user.email)
   const postLogin = resolvePostLoginPath(context)
 
   if (postLogin === '/first-login') redirect('/first-login')

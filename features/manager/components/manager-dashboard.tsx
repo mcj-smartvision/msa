@@ -43,6 +43,8 @@ import { cn } from '@/shared/lib/utils'
 import { EmptyState } from '@/features/admin/components/shared'
 import { BrandLogo } from '@/shared/components/brand/brand-logo'
 import { HeaderUserMenu } from '@/features/account/components/header-user-menu'
+import { PositionDashboardSwitcher } from '@/features/admin/components/position-dashboard-switcher'
+import { VIEW_AS_ACCOUNT_COPY } from '@/features/admin/lib/view-as-copy'
 import { HeaderLanguageSwitcher } from '@/shared/components/i18n/header-language-switcher'
 import { PersianCalendar } from '@/shared/components/layout/PersianCalendar'
 import { HeaderWeather } from '@/features/weather/components/header-weather'
@@ -946,7 +948,14 @@ export function ManagerDashboard({ user, nav, projectOptions, initialProjectId, 
                 <CircleHelp className="h-[18px] w-[18px]" aria-hidden />
               </button>
 
-              <HeaderUserMenu email={user.email} className="ms-1" />
+              {user.isAdmin ? (
+                <PositionDashboardSwitcher label={VIEW_AS_ACCOUNT_COPY.backToAdmin} />
+              ) : null}
+              <HeaderUserMenu
+                email={user.email}
+                displayName={user.isAdmin ? user.name : undefined}
+                className="ms-1"
+              />
             </div>
           </div>
           {view === 'home' ? <HealthBar pillars={pillars} loading={loading && !data} /> : null}

@@ -1,19 +1,30 @@
 /**
  * @file app/api/admin/view-as/route.ts
- * @purpose ماژول — تنظیم/حذف حالت مشاهده داشبورد یک عضو توسط ادمین
+ * @purpose ماژول — تنظیم/حذف حالت مشاهده داشبورد یک سمت توسط ادمین
  * @safe-to-edit CAREFUL
  * @affects داشبورد نقش‌ها و کنترل سنتر
- * @depends-on shared/lib/supabase/server, features/admin/lib/access, shared/lib/dashboard/view-as
+ * @depends-on shared/lib/supabase/server, features/admin/lib/access, features/admin/lib/role-dashboard-routes, shared/lib/dashboard/view-as, shared/lib/project/project-cookie
  */
 
 import { NextResponse } from 'next/server'
 import { createClient } from '@/shared/lib/supabase/server'
 import { isSystemAdmin } from '@/features/admin/lib/access'
-import { VIEW_AS_MEMBER_COOKIE } from '@/shared/lib/dashboard/view-as'
+import { getRoleDashboardRoute } from '@/features/admin/lib/role-dashboard-routes'
+import {
+  VIEW_AS_PROJECT_COOKIE,
+  VIEW_AS_ROLE_COOKIE,
+} from '@/shared/lib/dashboard/view-as'
+import { PROJECT_COOKIE } from '@/shared/lib/project/project-cookie'
 
 export const dynamic = 'force-dynamic'
 
-/** Body: { memberId: string } to preview a member, { memberId: null } to leave preview. */
+const COOKIE_MAX_AGE = 60 * 60 * 8
+
+interface MemberRow {
+  positions: Array<{ key?: string | null }> | null
+}
+
+/** Body: { roleKey, projectId } to preview a position dashboard, { roleKey: null } to leave. */
 export async function POST(request: Request) {
   const supabase = createClient()
   const {
@@ -29,32 +40,60 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
-  const body = (await request.json().catch(() => null)) as { memberId?: string | null } | null
-  const memberId = typeof body?.memberId === 'string' ? body.memberId.trim() : ''
+  const body = (await request.json().catch(() => null)) as {
+    roleKey?: string | null
+    projectId?: string | null
+  } | null
+  const roleKey = typeof body?.roleKey === 'string' ? body.roleKey.trim() : ''
 
-  if (!memberId) {
-    const response = NextResponse.json({ ok: true, memberId: null })
-    response.cookies.set(VIEW_AS_MEMBER_COOKIE, '', { path: '/', maxAge: 0 })
+  if (!roleKey) {
+    const response = NextResponse.json({ ok: true, href: '/admin' })
+    response.cookies.set(VIEW_AS_ROLE_COOKIE, '', { path: '/', maxAge: 0 })
+    response.cookies.set(VIEW_AS_PROJECT_COOKIE, '', { path: '/', maxAge: 0 })
     return response
   }
 
-  const { data: member } = await supabase
-    .from('v_project_members_with_positions')
-    .select('id, user_id')
-    .eq('id', memberId)
-    .eq('is_active', true)
-    .maybeSingle()
-
-  if (!member?.user_id) {
-    return NextResponse.json({ error: 'Member not found' }, { status: 404 })
+  const dashboardPath = getRoleDashboardRoute(roleKey)
+  if (!dashboardPath) {
+    return NextResponse.json({ error: 'Unknown position' }, { status: 400 })
   }
 
-  const response = NextResponse.json({ ok: true, memberId })
-  response.cookies.set(VIEW_AS_MEMBER_COOKIE, memberId, {
-    httpOnly: true,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 60 * 60 * 8,
+  const projectId = typeof body?.projectId === 'string' ? body.projectId.trim() : ''
+  if (!projectId) {
+    return NextResponse.json({ error: 'Project is required' }, { status: 400 })
+  }
+
+  const [projectResult, membersResult] = await Promise.all([
+    supabase.from('projects').select('id').eq('id', projectId).eq('is_active', true).maybeSingle(),
+    supabase
+      .from('v_project_members_with_positions')
+      .select('positions')
+      .eq('project_id', projectId)
+      .eq('is_active', true),
+  ])
+
+  if (!projectResult.data) {
+    return NextResponse.json({ error: 'Project not found' }, { status: 404 })
+  }
+
+  const hasHolder = ((membersResult.data ?? []) as MemberRow[]).some((row) =>
+    (row.positions ?? []).some((position) => position.key === roleKey)
+  )
+  if (!hasHolder) {
+    return NextResponse.json(
+      { error: 'این سمت در این پروژه هنوز عضو فعالی ندارد.' },
+      { status: 409 }
+    )
+  }
+
+  const response = NextResponse.json({
+    ok: true,
+    href: `${dashboardPath}?projectId=${encodeURIComponent(projectId)}`,
   })
+  const common = { path: '/', maxAge: COOKIE_MAX_AGE, sameSite: 'lax' as const }
+  response.cookies.set(VIEW_AS_ROLE_COOKIE, roleKey, { ...common, httpOnly: true })
+  response.cookies.set(VIEW_AS_PROJECT_COOKIE, projectId, { ...common, httpOnly: true })
+  // Role dashboards resolve their project from this cookie.
+  response.cookies.set(PROJECT_COOKIE, projectId, common)
   return response
 }

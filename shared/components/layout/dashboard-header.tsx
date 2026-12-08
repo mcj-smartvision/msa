@@ -21,18 +21,22 @@ import { cn } from '@/shared/lib/utils'
 
 interface DashboardHeaderProps {
   email: string
+  displayName?: string
   isAdmin: boolean
   viewAs?: ViewAsHeaderInfo | null
   roleNavLinks?: RoleNavLink[]
   projectOptions?: { id: string; name: string }[]
+  projectId?: string | null
 }
 
 export function DashboardHeader({
   email,
+  displayName,
   isAdmin,
   viewAs = null,
   roleNavLinks = [],
   projectOptions = [],
+  projectId = null,
 }: DashboardHeaderProps) {
   const { app, locale } = useLocale()
   const pathname = usePathname()
@@ -80,9 +84,11 @@ export function DashboardHeader({
 
         <HeaderUserControls
           email={email}
+          displayName={displayName}
           allowAllProject={adminChrome}
           showLanguage
           projectOptions={projectOptions}
+          activeProjectId={projectId}
           showMemberDashboards={isAdmin}
           viewAs={viewAs}
           lockProjects={Boolean(viewAs)}
