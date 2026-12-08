@@ -68,12 +68,15 @@ export function HeaderProjectSwitcher({
   className,
   allowAll = false,
   initialProjects = [],
+  locked = false,
 }: {
   className?: string
   /** Control-center only: includes the all-projects scope and uses admin scope context. */
   allowAll?: boolean
   /** Server-provided list — shown immediately and kept when client refresh fails. */
   initialProjects?: ProjectOption[]
+  /** Admin member preview: keep only the provided list (the member's own projects). */
+  locked?: boolean
 }) {
   const supabase = useSupabase()
   const router = useRouter()
@@ -121,6 +124,10 @@ export function HeaderProjectSwitcher({
     }
 
     let cancelled = false
+    if (locked) {
+      setLoading(false)
+      return
+    }
     if (initialProjects.length === 0) setLoading(true)
 
     ;(async () => {
@@ -184,7 +191,7 @@ export function HeaderProjectSwitcher({
     return () => {
       cancelled = true
     }
-  }, [supabase, inControlCenter, adminScope, adminProjects, adminSetScope, syncFromCookie, initialProjects])
+  }, [supabase, inControlCenter, adminScope, adminProjects, adminSetScope, syncFromCookie, initialProjects, locked])
 
   // Keep header in sync when navigating — cookie is source of truth; never write cookie here.
   useEffect(() => {

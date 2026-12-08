@@ -33,23 +33,44 @@ import { groupMembersByRoleDashboard } from '@/features/admin/lib/role-dashboard
 import { getPositionLabel } from '@/shared/lib/i18n/position-labels'
 import { isAllProjectsScope } from '@/shared/lib/project/project-cookie'
 import { ADMIN_NAV_COPY } from '@/features/admin/config'
+import { VIEW_AS_ACCOUNT_COPY } from '@/features/admin/lib/view-as-copy'
+import { ViewAsBanner } from '@/features/admin/components/view-as-banner'
+import type { ViewAsHeaderInfo } from '@/shared/types/dashboard'
 
 const NAV_ROW =
   'flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-[13px] font-medium transition-colors text-slate-600 hover:bg-slate-100 hover:text-slate-900'
 
 const NAV_ROW_ACTIVE = 'bg-primary text-primary-foreground shadow-sm hover:bg-primary hover:text-primary-foreground'
 
-export function AdminShell({ children, email }: { children: ReactNode; email?: string }) {
+export function AdminShell({
+  children,
+  email,
+  viewAs = null,
+}: {
+  children: ReactNode
+  email?: string
+  viewAs?: ViewAsHeaderInfo | null
+}) {
   return (
     <ControlCenterDataProvider>
-      <AdminShellFrame email={email}>{children}</AdminShellFrame>
+      <AdminShellFrame email={email} viewAs={viewAs}>
+        {children}
+      </AdminShellFrame>
     </ControlCenterDataProvider>
   )
 }
 
-function AdminShellFrame({ children, email }: { children: ReactNode; email?: string }) {
+function AdminShellFrame({
+  children,
+  email,
+  viewAs = null,
+}: {
+  children: ReactNode
+  email?: string
+  viewAs?: ViewAsHeaderInfo | null
+}) {
   return (
-    <div className="flex min-h-screen bg-[#5a7088]">
+    <div className={cn('flex min-h-screen bg-[#5a7088]', viewAs && 'pb-12')}>
       <aside className="hidden lg:flex w-[260px] flex-col border-e border-slate-200/90 bg-white shrink-0">
         <div className="flex h-14 items-center border-b border-slate-100 px-3">
           <BrandLogo size="md" />
@@ -59,13 +80,25 @@ function AdminShellFrame({ children, email }: { children: ReactNode; email?: str
           <AdminFlatNav />
         </nav>
 
-        <div className="border-t border-slate-100 p-3">
+        <div className="space-y-2 border-t border-slate-100 p-3">
+          <div className="rounded-[10px] border border-slate-200 bg-slate-50 px-2.5 py-2">
+            <p className="text-[11px] font-semibold text-slate-800">
+              {VIEW_AS_ACCOUNT_COPY.adminSession}
+            </p>
+            {email ? (
+              <p dir="ltr" className="mt-0.5 truncate font-mono text-[10px] text-slate-500">
+                {email}
+              </p>
+            ) : null}
+          </div>
           <LogoutButton label={ADMIN_NAV_COPY.logout} className="w-full h-9 rounded-[10px]" />
         </div>
       </aside>
 
+      {viewAs ? <ViewAsBanner viewAs={viewAs} /> : null}
+
       <div className="flex-1 flex flex-col min-w-0">
-        <AdminTopHeader email={email} />
+        <AdminTopHeader email={email} viewAs={viewAs} />
 
         <div className="lg:hidden border-b bg-white px-2 py-2 overflow-x-auto">
           <nav className="min-w-[280px]">
@@ -81,11 +114,23 @@ function AdminShellFrame({ children, email }: { children: ReactNode; email?: str
   )
 }
 
-function AdminTopHeader({ email }: { email?: string }) {
+function AdminTopHeader({
+  email,
+  viewAs = null,
+}: {
+  email?: string
+  viewAs?: ViewAsHeaderInfo | null
+}) {
   return (
     <header className="sticky top-0 z-40 flex h-14 items-center justify-between gap-3 border-b border-slate-200/90 bg-white/95 px-4 sm:px-6 backdrop-blur">
       <BrandLogo size="sm" />
-      <HeaderUserControls email={email} allowAllProject showLanguage />
+      <HeaderUserControls
+        email={email}
+        allowAllProject={!viewAs}
+        showLanguage
+        showMemberDashboards
+        viewAs={viewAs}
+      />
     </header>
   )
 }

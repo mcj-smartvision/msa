@@ -21,6 +21,13 @@ export interface DashboardUserContext {
   activeProjectId: string | null
 }
 
+/** Admin preview: whose dashboard the header currently shows. */
+export interface ViewAsHeaderInfo {
+  memberId: string
+  name: string
+  email: string
+}
+
 export interface DashboardProjectContext {
   project: AdminProject
   memberId: string

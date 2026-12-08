@@ -3,7 +3,7 @@
  * @purpose کامپوننت UI — زیرساخت مشترک سامانه (dashboard-header)
  * @safe-to-edit CAREFUL
  * @affects زیرساخت مشترک سامانه
- * @depends-on shared/components/i18n/locale-provider, shared/lib/dashboard/role-nav, shared/components/brand/brand-logo, shared/components/layout/header-user-controls, shared/lib/utils, shared/lib/i18n/chrome
+ * @depends-on shared/components/i18n/locale-provider, shared/lib/dashboard/role-nav, shared/components/brand/brand-logo, shared/components/layout/header-user-controls, shared/lib/utils, shared/lib/i18n/chrome, shared/types/dashboard
  */
 
 'use client'
@@ -12,6 +12,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useLocale } from '@/shared/components/i18n/locale-provider'
 import type { RoleNavLink } from '@/shared/lib/dashboard/role-nav'
+import type { ViewAsHeaderInfo } from '@/shared/types/dashboard'
 import { BrandLogo } from '@/shared/components/brand/brand-logo'
 import { HeaderUserControls } from '@/shared/components/layout/header-user-controls'
 import { APP_NAME } from '@/shared/lib/brand'
@@ -21,6 +22,7 @@ import { cn } from '@/shared/lib/utils'
 interface DashboardHeaderProps {
   email: string
   isAdmin: boolean
+  viewAs?: ViewAsHeaderInfo | null
   roleNavLinks?: RoleNavLink[]
   projectOptions?: { id: string; name: string }[]
 }
@@ -28,6 +30,7 @@ interface DashboardHeaderProps {
 export function DashboardHeader({
   email,
   isAdmin,
+  viewAs = null,
   roleNavLinks = [],
   projectOptions = [],
 }: DashboardHeaderProps) {
@@ -36,10 +39,12 @@ export function DashboardHeader({
   const chrome = getChromeMessages(locale)
 
   const roleNav = roleNavLinks.map((link) => ({ href: link.href, label: link.label }))
-  const homeHref = isAdmin ? '/admin' : roleNav[0]?.href ?? '/dashboard'
+  // Admin preview shows the member's own chrome (nav, projects) — no admin extras.
+  const adminChrome = isAdmin && !viewAs
+  const homeHref = adminChrome ? '/admin' : roleNav[0]?.href ?? '/dashboard'
   const settingsLink = { href: '/settings', label: app.settings }
 
-  const navItems = isAdmin
+  const navItems = adminChrome
     ? [{ href: '/admin', label: chrome.controlCenter }]
     : [
         ...(roleNav.length > 0 ? roleNav : [{ href: '/dashboard', label: chrome.dashboard }]),
@@ -75,9 +80,12 @@ export function DashboardHeader({
 
         <HeaderUserControls
           email={email}
-          allowAllProject={isAdmin}
+          allowAllProject={adminChrome}
           showLanguage
           projectOptions={projectOptions}
+          showMemberDashboards={isAdmin}
+          viewAs={viewAs}
+          lockProjects={Boolean(viewAs)}
         />
       </div>
     </header>

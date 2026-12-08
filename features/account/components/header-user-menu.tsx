@@ -17,16 +17,19 @@ import { openAccountPage } from '@/features/account/lib/open-account-page'
 import { cn } from '@/shared/lib/utils'
 
 export function HeaderUserMenu({
+  displayName,
   email,
   className,
 }: {
+  /** Overrides the login name (admin preview shows the member's name). */
+  displayName?: string
   email?: string
   className?: string
 }) {
   const { locale } = useLocale()
   const fa = locale === 'fa'
   const copy = accountCopy(fa)
-  const username = email ? formatLoginDisplay(email) : copy.user
+  const username = displayName?.trim() || (email ? formatLoginDisplay(email) : copy.user)
   const initial = username.trim().charAt(0).toUpperCase() || 'U'
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)

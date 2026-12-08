@@ -9,6 +9,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/shared/lib/supabase/server'
 import { fetchDashboardUserContext } from '@/shared/lib/dashboard/user-context'
+import { resolveViewAsMember } from '@/shared/lib/dashboard/view-as'
 import { resolvePostLoginPath } from '@/shared/lib/dashboard/redirect'
 import { DashboardClient } from '@/features/dashboard/components/dashboard-client'
 
@@ -20,7 +21,13 @@ export default async function DashboardPage() {
 
   if (!user?.email) redirect('/login')
 
-  const context = await fetchDashboardUserContext(supabase, user.id, user.email)
+  const viewAs = await resolveViewAsMember(supabase, user.id)
+  const context = await fetchDashboardUserContext(
+    supabase,
+    viewAs?.userId ?? user.id,
+    viewAs?.email || user.email,
+    viewAs ? viewAs.projectId : undefined
+  )
   const postLogin = resolvePostLoginPath(context)
 
   if (postLogin === '/first-login') redirect('/first-login')
