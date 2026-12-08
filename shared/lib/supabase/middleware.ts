@@ -17,6 +17,39 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.next({ request })
   }
 
+  const isAuthRoute =
+    request.nextUrl.pathname.startsWith('/login') ||
+    request.nextUrl.pathname.startsWith('/signup')
+  const isProtectedRoute =
+    request.nextUrl.pathname.startsWith('/reports') ||
+    request.nextUrl.pathname.startsWith('/dashboard') ||
+    request.nextUrl.pathname.startsWith('/admin') ||
+    request.nextUrl.pathname.startsWith('/settings') ||
+    request.nextUrl.pathname.startsWith('/account') ||
+    request.nextUrl.pathname.startsWith('/project-directory') ||
+    request.nextUrl.pathname.startsWith('/first-login') ||
+    request.nextUrl.pathname.startsWith('/site-ops') ||
+    request.nextUrl.pathname.startsWith('/finance') ||
+    request.nextUrl.pathname.startsWith('/project') ||
+    request.nextUrl.pathname.startsWith('/accountant-app') ||
+    request.nextUrl.pathname.startsWith('/choose-accountant-shell')
+
+  // Fast path: without a Supabase session cookie there is no session to refresh
+  // or read, so skip the auth network round trip entirely.
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some(({ name }) => name.startsWith('sb-') && name.includes('auth-token'))
+
+  if (!hasAuthCookie) {
+    if (isProtectedRoute) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/login'
+      url.searchParams.set('redirect', request.nextUrl.pathname)
+      return NextResponse.redirect(url)
+    }
+    return NextResponse.next({ request })
+  }
+
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
@@ -63,23 +96,6 @@ export async function updateSession(request: NextRequest) {
       return supabaseResponse
     }
   }
-
-  const isAuthRoute =
-    request.nextUrl.pathname.startsWith('/login') ||
-    request.nextUrl.pathname.startsWith('/signup')
-  const isProtectedRoute =
-    request.nextUrl.pathname.startsWith('/reports') ||
-    request.nextUrl.pathname.startsWith('/dashboard') ||
-    request.nextUrl.pathname.startsWith('/admin') ||
-    request.nextUrl.pathname.startsWith('/settings') ||
-    request.nextUrl.pathname.startsWith('/account') ||
-    request.nextUrl.pathname.startsWith('/project-directory') ||
-    request.nextUrl.pathname.startsWith('/first-login') ||
-    request.nextUrl.pathname.startsWith('/site-ops') ||
-    request.nextUrl.pathname.startsWith('/finance') ||
-    request.nextUrl.pathname.startsWith('/project') ||
-    request.nextUrl.pathname.startsWith('/accountant-app') ||
-    request.nextUrl.pathname.startsWith('/choose-accountant-shell')
 
   if (!user && isProtectedRoute) {
     const url = request.nextUrl.clone()

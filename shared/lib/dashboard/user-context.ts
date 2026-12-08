@@ -16,7 +16,9 @@ export async function fetchDashboardUserContext(
   supabase: SupabaseClient,
   userId: string,
   email: string,
-  preferredProjectId?: string | null
+  preferredProjectId?: string | null,
+  /** Already-resolved admin flag, to avoid repeating the same lookup. */
+  knownAdmin?: boolean
 ): Promise<DashboardUserContext> {
   const [profileResult, admin, membershipsResult] = await Promise.all([
     supabase
@@ -24,7 +26,7 @@ export async function fetchDashboardUserContext(
       .select('full_name, is_first_login')
       .eq('id', userId)
       .maybeSingle(),
-    isSystemAdmin(supabase, userId),
+    knownAdmin ?? isSystemAdmin(supabase, userId),
     supabase
       .from('v_project_members_with_positions')
       .select('*')

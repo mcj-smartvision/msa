@@ -12,10 +12,17 @@ import { ADMIN_EMAIL } from '@/features/admin/lib/defaults'
 
 /** Platform admin if the user has system_admin / it_admin, or matches ADMIN_EMAIL. Previous admins are kept. */
 export async function isSystemAdmin(supabase: SupabaseClient, userId: string): Promise<boolean> {
-  const { data: roleRows, error: roleError } = await supabase
-    .from('user_system_roles')
-    .select('system_role:system_roles(key, is_active)')
-    .eq('user_id', userId)
+  // The role check and the email fallback are independent: run them together
+  // to save one database round trip on every dashboard request.
+  const [roleResult, profileResult] = await Promise.all([
+    supabase
+      .from('user_system_roles')
+      .select('system_role:system_roles(key, is_active)')
+      .eq('user_id', userId),
+    supabase.from('profiles').select('email').eq('id', userId).maybeSingle(),
+  ])
+
+  const { data: roleRows, error: roleError } = roleResult
 
   if (!roleError && roleRows) {
     const hasRole = roleRows.some((row) => {
@@ -25,11 +32,7 @@ export async function isSystemAdmin(supabase: SupabaseClient, userId: string): P
     if (hasRole) return true
   }
 
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('email')
-    .eq('id', userId)
-    .maybeSingle()
+  const { data, error } = profileResult
 
   if (error || !data?.email) return false
   return data.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()

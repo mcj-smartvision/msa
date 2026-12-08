@@ -54,12 +54,14 @@ export async function buildProjectOptions(
 export async function loadRolePageData(
   supabase: SupabaseClient,
   userId: string,
-  email: string
+  email: string,
+  /** Already-resolved admin flag (e.g. from the dashboard layout). */
+  knownAdmin?: boolean
 ): Promise<RolePageData> {
   const cookieProjectId = cookies().get(PROJECT_COOKIE)?.value ?? null
 
   // Admin preview: render the selected position's project data, but keep the admin signed in.
-  const viewAs = await resolveViewAsRole(supabase, userId, email)
+  const viewAs = await resolveViewAsRole(supabase, userId, email, knownAdmin)
   const dataUserId = viewAs?.memberUserId ?? userId
   const preferredProjectId = viewAs ? viewAs.projectId : cookieProjectId
 
@@ -67,7 +69,9 @@ export async function loadRolePageData(
     supabase,
     dataUserId,
     email,
-    preferredProjectId
+    preferredProjectId,
+    // The previewed member is never an admin in view-as mode.
+    viewAs ? false : knownAdmin
   )
 
   const context: DashboardUserContext = viewAs

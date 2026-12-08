@@ -204,6 +204,12 @@ function AdminFlatNav({ compact }: { compact?: boolean }) {
         active={pathname === '/admin' && openDetail === null}
         onClick={goControlCenter}
       />
+      <FlatLink
+        href="/admin/members"
+        label={ADMIN_NAV_COPY.members}
+        icon={Users}
+        active={linkActive('/admin/members')}
+      />
       <NavGroup
         label={loc.projects}
         icon={FolderKanban}

@@ -33,7 +33,7 @@ import type { AdminProject, ProjectMember } from '@/shared/types/admin'
 import { formatLoginDisplay } from '@/shared/lib/auth/login-identifier'
 import { getAdminMemberMessages } from '@/shared/lib/i18n/admin-member'
 import { useLocale } from '@/shared/components/i18n/locale-provider'
-import { KeyRound, Pencil, ShieldAlert, UserCheck, Users } from 'lucide-react'
+import { Activity, KeyRound, Pencil, ShieldAlert, UserCheck, Users } from 'lucide-react'
 
 export function AdminMembersPage() {
   const router = useRouter()
@@ -47,6 +47,13 @@ export function AdminMembersPage() {
   const [selectedProjectId, setSelectedProjectId] = useState<string>('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [activityMemberId, setActivityMemberId] = useState<string | null>(null)
+  const [activityLoading, setActivityLoading] = useState(false)
+  const [activityData, setActivityData] = useState<{
+    lastSignInAt: string | null
+    createdAt: string | null
+    entries: Array<{ id: string; action: string; entityType: string | null; entityId: string | null; projectId: string | null; createdAt: string }>
+  } | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -84,6 +91,31 @@ export function AdminMembersPage() {
 
   function goToAddMember(roleKey?: string) {
     router.push(buildAddMemberHref(selectedProjectId || undefined, roleKey))
+  }
+
+  async function toggleActivity(member: ProjectMember) {
+    if (activityMemberId === member.id) {
+      setActivityMemberId(null)
+      setActivityData(null)
+      return
+    }
+    setActivityMemberId(member.id)
+    setActivityLoading(true)
+    setActivityData(null)
+    try {
+      const res = await fetch(`/api/admin/member-activity?userId=${encodeURIComponent(member.user_id)}`)
+      const data = await res.json()
+      if (!res.ok) throw new Error(data?.error || 'failed')
+      setActivityData({
+        lastSignInAt: data.lastSignInAt ?? null,
+        createdAt: data.createdAt ?? null,
+        entries: Array.isArray(data.entries) ? data.entries : [],
+      })
+    } catch {
+      setActivityData({ lastSignInAt: null, createdAt: null, entries: [] })
+    } finally {
+      setActivityLoading(false)
+    }
   }
 
   if (loading) return <LoadingBlock label={t.loadingPositions} />
@@ -256,12 +288,24 @@ export function AdminMembersPage() {
                         <StatusBadge active={member.is_active} />
                       </td>
                       <td className="px-4 py-3.5 text-right">
-                        <Button asChild variant="ghost" size="sm">
-                          <Link href={`/admin/projects/${member.project_id}/members/${member.id}`}>
-                            <Pencil className="h-3.5 w-3.5 mr-1" />
-                            {ADMIN_MEMBERS_PAGE_COPY.edit}
-                          </Link>
-                        </Button>
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => toggleActivity(member)}
+                            title="فعالیت و آخرین ورود"
+                          >
+                            <Activity className="h-3.5 w-3.5 mr-1" />
+                            فعالیت
+                          </Button>
+                          <Button asChild variant="ghost" size="sm">
+                            <Link href={`/admin/projects/${member.project_id}/members/${member.id}`}>
+                              <Pencil className="h-3.5 w-3.5 mr-1" />
+                              {ADMIN_MEMBERS_PAGE_COPY.edit}
+                            </Link>
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -271,6 +315,50 @@ export function AdminMembersPage() {
           )}
         </CardContent>
       </Card>
+      {activityMemberId ? (
+        <Card className="shadow-card">
+          <CardHeader className="border-b bg-muted/20 pb-4">
+            <CardTitle className="text-base font-semibold">فعالیت و آخرین ورود</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {activityLoading ? (
+              <p className="text-sm text-muted-foreground">در حال بارگذاری...</p>
+            ) : activityData ? (
+              <>
+                <div className="flex flex-wrap gap-4 text-sm">
+                  <div>
+                    <span className="font-medium">آخرین ورود: </span>
+                    {activityData.lastSignInAt
+                      ? new Date(activityData.lastSignInAt).toLocaleString('fa-IR')
+                      : '—'}
+                  </div>
+                  <div>
+                    <span className="font-medium">ساخت حساب: </span>
+                    {activityData.createdAt
+                      ? new Date(activityData.createdAt).toLocaleString('fa-IR')
+                      : '—'}
+                  </div>
+                </div>
+                <div>
+                  <p className="text-sm font-medium mb-2">لیست اقدامات (audit log):</p>
+                  {activityData.entries.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">هیچ اقدامی ثبت نشده است.</p>
+                  ) : (
+                    <ul className="space-y-1 max-h-64 overflow-auto text-xs">
+                      {activityData.entries.map((e) => (
+                        <li key={e.id} className="flex justify-between gap-2 border-b py-1">
+                          <span>{e.action} {e.entityType ? `(${e.entityType})` : ''}</span>
+                          <span className="text-muted-foreground">{new Date(e.createdAt).toLocaleString('fa-IR')}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   )
 }

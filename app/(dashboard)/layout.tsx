@@ -25,7 +25,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const { context, projectOptions, activeProjectId, viewAs, account } = await loadRolePageData(
     supabase,
     user.id,
-    user.email ?? ''
+    user.email ?? '',
+    admin
   )
   const roleNavLinks = getRoleNavLinks(context)
 
