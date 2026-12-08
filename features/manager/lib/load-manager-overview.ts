@@ -121,10 +121,9 @@ interface MemberRow {
   positions: string[]
 }
 
-function positionLabel(key: string, locale: FormLocale): string {
+function positionLabel(key: string, locale?: FormLocale): string {
   const entry = POSITION_LABELS[key]
   if (!entry) return key
-  if (locale === 'en' || locale === 'de') return entry.en ?? entry.fa ?? key
   return entry.fa ?? key
 }
 

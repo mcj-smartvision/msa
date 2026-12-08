@@ -11,7 +11,6 @@
 import { HeaderProjectSwitcher } from '@/shared/components/project/header-project-switcher'
 import { HeaderUserMenu } from '@/features/account/components/header-user-menu'
 import { PositionDashboardSwitcher } from '@/features/admin/components/position-dashboard-switcher'
-import { HeaderLanguageSwitcher } from '@/shared/components/i18n/header-language-switcher'
 import { PersianCalendar } from '@/shared/components/layout/PersianCalendar'
 import { HeaderWeather } from '@/features/weather/components/header-weather'
 import type { ViewAsHeaderInfo } from '@/shared/types/dashboard'
@@ -55,7 +54,7 @@ export function HeaderUserControls({
         locked={lockProjects}
         className="min-w-0 max-w-[160px] sm:max-w-[200px]"
       />
-      {showLanguage ? <HeaderLanguageSwitcher /> : null}
+      
       <PersianCalendar />
       <HeaderWeather />
     </div>

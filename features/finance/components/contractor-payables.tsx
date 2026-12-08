@@ -117,7 +117,7 @@ export function ContractorPayables({
   const t = getPayableMessages(locale)
   const isRtl = dir === 'rtl'
   const isFa = isFaLocale(locale)
-  const money = (n: number) => formatRial(n, isFa ? 'fa' : 'en')
+  const money = (n: number) => formatRial(n, 'fa')
 
   const projectId = useSyncedProjectId(initialProjectId)
   const [rows, setRows] = useState<VendorBillRow[]>([])

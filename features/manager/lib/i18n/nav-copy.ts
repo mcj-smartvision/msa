@@ -120,7 +120,7 @@ const DE: typeof EN = {
   systemAdminRole: 'Systemadministrator',
 }
 
-export type ManagerNavCopy = typeof EN
+export type ManagerNavCopy = typeof FA
 
 export function getManagerNavCopy(locale: FormLocale | string): ManagerNavCopy {
   return pickMessages(locale, { en: EN, fa: FA, de: DE })

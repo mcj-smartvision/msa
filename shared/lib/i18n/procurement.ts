@@ -49,7 +49,7 @@ const EN = {
   emptyAssign: 'Ask an admin to assign you as procurement officer on a project.',
 }
 
-export type ProcurementMessages = typeof EN
+export type ProcurementMessages = typeof FA
 
 const FA = {
   title: 'داشبورد تدارکات',
@@ -91,9 +91,8 @@ const FA = {
   emptyAssign: 'از ادمین بخواهید شما را به‌عنوان مسئول تدارکات روی یک پروژه منصوب کند.',
 } as const satisfies Record<keyof typeof EN, string>
 
-export function getProcurementMessages(locale: FormLocale): typeof EN {
-  if (locale === 'fa') return FA as typeof EN
-  return EN
+export function getProcurementMessages(locale?: FormLocale): typeof FA {
+  return FA
 }
 
 export function procurementAiLabels(t: ProcurementMessages): AiDraftLabels {

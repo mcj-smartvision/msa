@@ -1,11 +1,3 @@
-/**
- * @file shared/lib/i18n/app-shell.ts
- * @purpose تنظیمات و برچسب‌ها — زیرساخت مشترک سامانه (app-shell)
- * @safe-to-edit YES
- * @affects زیرساخت مشترک سامانه
- * @depends-on features/project-init/lib/i18n/types
- */
-
 import type { FormLocale } from '@/features/project-init/lib/i18n/types'
 
 export interface AppShellMessages {
@@ -40,40 +32,8 @@ export const APP_SHELL: Record<FormLocale, AppShellMessages> = {
     signIn: 'ورود',
     forgotPassword: 'فراموشی رمز؟',
   },
-  en: {
-    reports: 'Reports',
-    newReport: 'New Report',
-    admin: 'Admin',
-    settings: 'Settings',
-    signOut: 'Sign out',
-    language: 'Language',
-    calendar: 'Calendar',
-    login: 'Sign in',
-    email: 'Email',
-    username: 'Username',
-    password: 'Password',
-    signIn: 'Sign in',
-    forgotPassword: 'Forgot password?',
-  },
-  de: {
-    reports: 'Berichte',
-    newReport: 'Neuer Bericht',
-    admin: 'Administration',
-    settings: 'Einstellungen',
-    signOut: 'Abmelden',
-    language: 'Sprache',
-    calendar: 'Kalender',
-    login: 'Anmelden',
-    email: 'E-Mail',
-    username: 'Benutzername',
-    password: 'Passwort',
-    signIn: 'Anmelden',
-    forgotPassword: 'Passwort vergessen?',
-  },
 }
 
 export const LOCALE_OPTIONS: { value: FormLocale; label: string; short: string }[] = [
   { value: 'fa', label: 'فارسی', short: 'FA' },
-  { value: 'en', label: 'English', short: 'EN' },
-  { value: 'de', label: 'Deutsch', short: 'DE' },
 ]

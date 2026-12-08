@@ -105,11 +105,11 @@ const DE: typeof EN = {
   },
 }
 
-export type ChromeMessages = typeof EN
+export type ChromeMessages = typeof FA
 
 /**
  * Header, calendar, logout, project switcher, and voice-to-text labels.
  */
-export function getChromeMessages(locale: FormLocale | string): ChromeMessages {
-  return pickMessages(locale, { en: EN, fa: FA, de: DE })
+export function getChromeMessages(locale?: FormLocale | string): ChromeMessages {
+  return FA
 }

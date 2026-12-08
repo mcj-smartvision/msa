@@ -250,7 +250,7 @@ function AdminFlatNav({ compact }: { compact?: boolean }) {
           active={linkActive('/dashboard/manager')}
         />
         {roleGroups.map((group) => {
-          const title = getPositionLabel({ key: group.roleKey, title: group.roleKey }, fa ? 'fa' : 'en')
+          const title = getPositionLabel({ key: group.roleKey, title: group.roleKey }, 'fa')
           const href = scopedProjectId
             ? `${group.href}?projectId=${encodeURIComponent(scopedProjectId)}`
             : group.href

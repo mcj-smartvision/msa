@@ -134,9 +134,8 @@ const FA = {
   invoicePreviewAlt: 'پیش‌نمایش فاکتور',
 }
 
-export function getStorekeeperMessages(locale: FormLocale): typeof EN {
-  if (locale === 'fa') return FA as typeof EN
-  return EN
+export function getStorekeeperMessages(locale?: FormLocale): typeof FA {
+  return FA
 }
 
-export type StorekeeperMessages = typeof EN
+export type StorekeeperMessages = typeof FA

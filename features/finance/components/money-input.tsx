@@ -51,7 +51,7 @@ export function MoneyInput({
       autoComplete="off"
       required={required}
       disabled={disabled}
-      placeholder={placeholder ?? (locale === 'en' ? '0' : '0')}
+      placeholder={placeholder ?? '0'}
       dir="ltr"
       className={cn('font-mono tabular-nums text-start', className)}
       value={value}

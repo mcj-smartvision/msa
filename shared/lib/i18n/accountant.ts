@@ -219,16 +219,14 @@ const INVOICE_STATUS_EN: Record<FinancialInvoiceStatus, string> = {
   paid: 'Paid',
 }
 
-export function getAccountantMessages(locale: FormLocale) {
-  if (locale === 'fa') return FA
-  return EN
+export function getAccountantMessages(locale?: FormLocale) {
+  return FA
 }
 
-export type AccountantMessages = typeof EN
+export type AccountantMessages = typeof FA
 
-export function getInvoiceStatusLabel(status: FinancialInvoiceStatus, locale: FormLocale): string {
-  if (locale === 'fa') return INVOICE_STATUS_FA[status]
-  return INVOICE_STATUS_EN[status]
+export function getInvoiceStatusLabel(status: FinancialInvoiceStatus, locale?: FormLocale): string {
+  return INVOICE_STATUS_FA[status]
 }
 
 export function getVendorStatusLabel(status: VendorBillStatus, locale: FormLocale): string {

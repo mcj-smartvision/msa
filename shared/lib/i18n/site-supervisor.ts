@@ -8,7 +8,6 @@
 
 import type { FormLocale } from '@/features/project-init/lib/i18n/types'
 import { getActiveLocale, liveMessages } from '@/shared/lib/i18n/active-locale'
-import { SITE_SUPERVISOR_DE } from '@/shared/lib/i18n/site-supervisor-de'
 import { pickMessages } from '@/shared/lib/i18n/pick-messages'
 
 const EN = {
@@ -1079,7 +1078,7 @@ const FA: SiteSupervisorMessages = {
 }
 
 export function getSiteSupervisorMessages(locale?: FormLocale): SiteSupervisorMessages {
-  return pickMessages(locale ?? getActiveLocale(), { en: EN, fa: FA, de: SITE_SUPERVISOR_DE })
+  return pickMessages(locale ?? getActiveLocale(), { en: EN, fa: FA })
 }
 
 /** Module-level labels that follow the active UI locale (via LocaleProvider). */

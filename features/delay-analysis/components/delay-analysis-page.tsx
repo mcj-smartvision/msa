@@ -46,7 +46,7 @@ function rootCauseLabel(t: (typeof DELAY_ANALYSIS_COPY)['fa'], key: DelayActivit
 
 export function DelayAnalysisPage({ projectId }: { projectId: string | null }) {
   const { locale } = useLocale()
-  const t = DELAY_ANALYSIS_COPY[locale === 'en' ? 'en' : 'fa']
+  const t = DELAY_ANALYSIS_COPY.fa
   const [data, setData] = useState<DelayAnalysis | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -105,7 +105,7 @@ export function DelayAnalysisPage({ projectId }: { projectId: string | null }) {
   const cfg = DELAY_ANALYSIS_CONFIG
 
   return (
-    <div className="space-y-6" dir={locale === 'en' ? 'ltr' : 'rtl'}>
+    <div className="space-y-6" dir="rtl">
       <PageHeader title={t.title} description={t.subtitle} />
       <div className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">{t.sampleBadge}</div>
 

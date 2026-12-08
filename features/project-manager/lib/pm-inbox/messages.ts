@@ -131,7 +131,7 @@ const FA: typeof EN = {
   viewWeights: 'مشاهدهٔ وزن‌ها در بک‌گراند',
 }
 
-export type InboxMessages = typeof EN
+export type InboxMessages = typeof FA
 
 export function getInboxMessages(locale: FormLocale): InboxMessages {
   return pickMessages(locale, { fa: FA, en: EN, de: EN })

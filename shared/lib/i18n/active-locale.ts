@@ -11,12 +11,12 @@ import { normalizeLocale } from '@/features/project-init/lib/i18n/utils'
 
 let activeLocale: FormLocale = 'fa'
 
-export function setActiveLocale(locale: FormLocale | string | undefined) {
-  activeLocale = normalizeLocale(locale)
+export function setActiveLocale(locale?: FormLocale | string | undefined) {
+  activeLocale = 'fa'
 }
 
 export function getActiveLocale(): FormLocale {
-  return activeLocale
+  return 'fa'
 }
 
 /**

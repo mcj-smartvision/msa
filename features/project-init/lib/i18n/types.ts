@@ -6,11 +6,11 @@
  * @depends-on nothing
  */
 
-/** App UI locales — Persian default; English and German also supported. */
-export type FormLocale = 'en' | 'de' | 'fa'
+/** App UI locale — Persian only. */
+export type FormLocale = 'fa'
 
-/** Display order in the language switcher (default fa first). */
-export const FORM_LOCALES: FormLocale[] = ['fa', 'en', 'de']
+/** Display order in the language switcher (Persian only). */
+export const FORM_LOCALES: FormLocale[] = ['fa']
 
 export const RTL_LOCALES: FormLocale[] = ['fa']
 

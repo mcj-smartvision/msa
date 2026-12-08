@@ -169,7 +169,7 @@ const DE: typeof EN = {
   periodMonth: 'Dieser Monat',
 }
 
-export type ManagerDashboardCopy = typeof EN
+export type ManagerDashboardCopy = typeof FA
 
 export function getManagerDashboardCopy(locale?: FormLocale): ManagerDashboardCopy {
   return pickMessages(locale ?? getActiveLocale(), { en: EN, fa: FA, de: DE })

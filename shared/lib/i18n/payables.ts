@@ -156,11 +156,10 @@ const METHOD_EN: Record<PaymentMethod, string> = {
 }
 
 export function getPayableMessages(locale: FormLocale) {
-  if (locale === 'fa') return FA
-  return EN
+  return FA
 }
 
-export type PayableMessages = typeof EN
+export type PayableMessages = typeof FA
 
 export function getPayableStatusLabel(status: string, locale: FormLocale): string {
   const map = locale === 'fa' ? STATUS_FA : STATUS_EN

@@ -295,7 +295,7 @@ const EN = {
   addMarkedDrawingHint: 'Choose a marked drawing (image, PDF, or DWG) to add it to this request.',
 }
 
-export type QcMessages = typeof EN
+export type QcMessages = typeof FA
 
 const FA = {
   title: 'بازرس کنترل کیفیت',
@@ -582,9 +582,8 @@ const FA = {
   markupHint: 'قلم، پاک‌کن و متن فقط روی همین کپی علامت می‌گذارند. ذخیره هرگز به نقشه‌های دفتر فنی برنمی‌گردد.',
 } as const satisfies Record<keyof typeof EN, string>
 
-export function getQcMessages(locale: FormLocale): typeof EN {
-  if (locale === 'fa') return FA as typeof EN
-  return EN
+export function getQcMessages(locale?: FormLocale): typeof FA {
+  return FA
 }
 
 export function qcAiLabels(t: QcMessages): AiDraftLabels {

@@ -248,11 +248,10 @@ const STATUS_EN: Record<AccountingDocumentStatus, string> = {
 }
 
 export function getExpenseMessages(locale: FormLocale) {
-  if (locale === 'fa') return FA
-  return EN
+  return FA
 }
 
-export type ExpenseMessages = typeof EN
+export type ExpenseMessages = typeof FA
 
 export function getExpenseStatusLabel(
   status: AccountingDocumentStatus,

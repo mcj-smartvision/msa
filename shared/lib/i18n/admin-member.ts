@@ -266,8 +266,6 @@ export const ADMIN_MEMBER: Record<'en' | 'fa' | 'fr' | 'de', AdminMemberMessages
   },
 }
 
-export function getAdminMemberMessages(locale: string): AdminMemberMessages {
-  if (locale === 'fa' || locale === 'de') return ADMIN_MEMBER[locale]
-  if (locale === 'fr') return ADMIN_MEMBER.fr
-  return ADMIN_MEMBER.en
+export function getAdminMemberMessages(locale?: string): AdminMemberMessages {
+  return ADMIN_MEMBER.fa
 }

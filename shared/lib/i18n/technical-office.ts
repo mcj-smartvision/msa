@@ -79,6 +79,5 @@ const FA: typeof EN = {
 }
 
 export function getTechnicalOfficeMessages(locale: FormLocale | string) {
-  if (locale === 'fa') return FA
-  return EN
+  return FA
 }

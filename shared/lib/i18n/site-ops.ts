@@ -112,9 +112,8 @@ const FA: typeof EN = {
   fieldState: 'وضعیت فیلد',
 }
 
-export type SiteOpsMessages = typeof EN
+export type SiteOpsMessages = typeof FA
 
-export function getSiteOpsMessages(locale: FormLocale | string): SiteOpsMessages {
-  if (locale === 'fa') return FA
-  return EN
+export function getSiteOpsMessages(locale?: FormLocale | string): SiteOpsMessages {
+  return FA
 }

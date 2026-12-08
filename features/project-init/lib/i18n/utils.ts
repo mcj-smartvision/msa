@@ -1,30 +1,19 @@
-/**
- * @file features/project-init/lib/i18n/utils.ts
- * @purpose تنظیمات و برچسب‌ها — راه‌اندازی پروژه (utils)
- * @safe-to-edit YES
- * @affects راه‌اندازی پروژه
- * @depends-on nothing
- */
-
 import type { FormDictionary, FormLocale, OptionMap } from './types'
-import { en } from './locales/en'
-import { de } from './locales/de'
 import { fa } from './locales/fa'
 
-const dictionaries: Record<FormLocale, FormDictionary> = { en, de, fa }
+const dictionaries: Record<FormLocale, FormDictionary> = { fa }
 
-/** Normalize cookie/query values; unknown and legacy fr/ar → Persian default. */
+/** Normalize cookie/query values; always Persian. */
 export function normalizeLocale(value?: string): FormLocale {
-  if (value === 'de' || value === 'en' || value === 'fa') return value
   return 'fa'
 }
 
 export function getDictionary(locale?: string): FormDictionary {
-  return dictionaries[normalizeLocale(locale)]
+  return dictionaries.fa
 }
 
 export function isRtlLocale(locale?: string): boolean {
-  return normalizeLocale(locale) === 'fa'
+  return true
 }
 
 export function localizeOptions(

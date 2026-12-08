@@ -43,6 +43,5 @@ const FA: ProjectManagerMessages = {
 }
 
 export function getProjectManagerMessages(locale: FormLocale): ProjectManagerMessages {
-  if (locale === 'fa') return FA
-  return EN
+  return FA
 }
