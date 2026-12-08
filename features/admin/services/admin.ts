@@ -24,6 +24,7 @@ UpdateMemberInput,
 WidgetVisibilityInput,
 } from '@/shared/types/admin'
 import { slugifyKey } from '@/features/admin/lib/access'
+import { logAudit } from '@/shared/lib/audit'
 
 export async function fetchAdminStats(supabase: SupabaseClient): Promise<AdminStats> {
   const [projects, members, positions, routes, activeMembers, pendingLogin] = await Promise.all([
@@ -141,6 +142,13 @@ export async function createProject(
     console.error('seedDefaultPositions failed', seedError)
   }
 
+  void logAudit(supabase, {
+    action: 'project.created',
+    entityType: 'project',
+    entityId: data.id,
+    projectId: data.id,
+  })
+
   return data as AdminProject
 }
 
@@ -217,6 +225,14 @@ export async function updateProject(
     .single()
 
   if (error) throw new Error(error.message)
+
+  void logAudit(supabase, {
+    action: 'project.updated',
+    entityType: 'project',
+    entityId: projectId,
+    projectId,
+  })
+
   return data as AdminProject
 }
 
@@ -355,6 +371,14 @@ export async function createProjectMember(
 
   const member = await fetchProjectMember(supabase, data.id)
   if (!member) throw new Error('Failed to load created member')
+
+  void logAudit(supabase, {
+    action: 'member.created',
+    entityType: 'project_member',
+    entityId: member.id,
+    projectId,
+  })
+
   return member
 }
 
@@ -408,6 +432,13 @@ export async function updateProjectMember(
     if (profileError) throw new Error(profileError.message)
   }
 
+  void logAudit(supabase, {
+    action: 'member.updated',
+    entityType: 'project_member',
+    entityId: memberId,
+    projectId: member.project_id,
+  })
+
   return member
 }
 
@@ -416,8 +447,27 @@ export async function deleteProjectMember(
   supabase: SupabaseClient,
   memberId: string
 ): Promise<void> {
+  let projectId: string | null = null
+  try {
+    const { data: existing } = await supabase
+      .from('project_members')
+      .select('project_id')
+      .eq('id', memberId)
+      .maybeSingle()
+    projectId = existing?.project_id ?? null
+  } catch {
+    // ignore
+  }
+
   const { error } = await supabase.from('project_members').delete().eq('id', memberId)
   if (error) throw new Error(error.message)
+
+  void logAudit(supabase, {
+    action: 'member.deleted',
+    entityType: 'project_member',
+    entityId: memberId,
+    projectId,
+  })
 }
 
 export async function fetchEventTypes(supabase: SupabaseClient): Promise<EventType[]> {

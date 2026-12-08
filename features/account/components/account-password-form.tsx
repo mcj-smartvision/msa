@@ -10,6 +10,7 @@
 
 import { useState } from 'react'
 import { createClient } from '@/shared/lib/supabase/client'
+import { logAudit } from '@/shared/lib/audit'
 import { accountCopy } from '@/features/account/config'
 import { useLocale } from '@/shared/components/i18n/locale-provider'
 import { Button } from '@/shared/components/ui/button'
@@ -73,6 +74,12 @@ export function AccountPasswordForm() {
 
     await supabase.from('project_members').update({ password_changed_by_member: true, admin_visible_password: newPassword }).eq('user_id', user.id)
     await supabase.from('profiles').update({ is_first_login: false }).eq('id', user.id)
+
+    void logAudit(supabase, {
+      action: 'password.changed',
+      entityType: 'user',
+      entityId: user.id,
+    })
 
     setMessage(copy.passwordUpdated)
     setCurrentPassword('')

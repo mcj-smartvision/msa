@@ -15,6 +15,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useSupabase } from '@/shared/hooks/use-supabase'
 import { fetchAdminProjects, fetchAllMembers } from '@/features/admin/services/admin'
+import { logAudit } from '@/shared/lib/audit'
 import { PageHeader, LoadingBlock, ErrorBlock, StatusBadge } from '@/features/admin/components/shared'
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/card'
 import { Button } from '@/shared/components/ui/button'
@@ -170,6 +171,13 @@ export function AdminMembersPage() {
       setMembers((prev) =>
         prev.map((m) => (m.id === member.id ? { ...m, avatar_url: dataUrl } : m))
       )
+
+      void logAudit(supabase, {
+        action: 'avatar.updated',
+        entityType: 'project_member',
+        entityId: member.id,
+        projectId: member.project_id,
+      })
     } catch {
       // ignore
     } finally {

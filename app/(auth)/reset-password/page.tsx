@@ -12,6 +12,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/shared/lib/supabase/client'
+import { logAudit } from '@/shared/lib/audit'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { Label } from '@/shared/components/ui/label'
@@ -58,6 +59,12 @@ export default function ResetPasswordPage() {
         .from('project_members')
         .update({ password_changed_by_member: true, admin_visible_password: password })
         .eq('user_id', user.id)
+
+      void logAudit(supabase, {
+        action: 'password.reset',
+        entityType: 'user',
+        entityId: user.id,
+      })
     }
 
     router.push('/dashboard')

@@ -12,6 +12,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/shared/lib/supabase/client'
+import { logAudit } from '@/shared/lib/audit'
 import { useLocale } from '@/shared/components/i18n/locale-provider'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
@@ -56,6 +57,17 @@ export default function LoginPage() {
           setError(signInError.message)
         }
         return
+      }
+
+      const {
+        data: { user: signedInUser },
+      } = await supabase.auth.getUser()
+      if (signedInUser) {
+        void logAudit(supabase, {
+          action: 'user.login',
+          entityType: 'user',
+          entityId: signedInUser.id,
+        })
       }
 
       if (redirectParam && redirectParam !== '/login') {

@@ -11,6 +11,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/shared/lib/supabase/client'
+import { logAudit } from '@/shared/lib/audit'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { Label } from '@/shared/components/ui/label'
@@ -83,6 +84,12 @@ export default function SettingsPage() {
       .eq('user_id', user.id)
 
     await supabase.from('profiles').update({ is_first_login: false }).eq('id', user.id)
+
+    void logAudit(supabase, {
+      action: 'password.changed',
+      entityType: 'user',
+      entityId: user.id,
+    })
 
     setMessage(t.passwordUpdated)
     setCurrentPassword('')

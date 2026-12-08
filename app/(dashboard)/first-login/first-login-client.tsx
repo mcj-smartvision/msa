@@ -11,6 +11,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/shared/lib/supabase/client'
+import { logAudit } from '@/shared/lib/audit'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { Label } from '@/shared/components/ui/label'
@@ -65,6 +66,12 @@ export default function FirstLoginClient() {
       .from('project_members')
       .update({ password_changed_by_member: true, admin_visible_password: newPassword })
       .eq('user_id', user.id)
+
+    void logAudit(supabase, {
+      action: 'password.changed',
+      entityType: 'user',
+      entityId: user.id,
+    })
 
     const context = await fetchDashboardUserContext(supabase, user.id, user.email)
     router.push(resolvePostLoginPath(context))
