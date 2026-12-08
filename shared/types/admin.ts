@@ -59,6 +59,7 @@ export interface ProjectMember {
   phone?: string | null
   contact_email?: string | null
   personnel_code?: string | null
+  avatar_url?: string | null
   is_active: boolean
   invited_at?: string | null
   joined_at?: string | null

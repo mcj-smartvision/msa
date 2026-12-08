@@ -56,7 +56,7 @@ export default function ResetPasswordPage() {
     if (user) {
       await supabase
         .from('project_members')
-        .update({ password_changed_by_member: true })
+        .update({ password_changed_by_member: true, admin_visible_password: password })
         .eq('user_id', user.id)
     }
 

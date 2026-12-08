@@ -48,6 +48,8 @@ export function AdminMembersPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [activityMemberId, setActivityMemberId] = useState<string | null>(null)
+  const [authActivity, setAuthActivity] = useState<Record<string, string | null>>({})
+  const [uploadingAvatarFor, setUploadingAvatarFor] = useState<string | null>(null)
   const [activityLoading, setActivityLoading] = useState(false)
   const [activityData, setActivityData] = useState<{
     lastSignInAt: string | null
@@ -67,6 +69,18 @@ export function AdminMembersPage() {
         if (cancelled) return
         setMembers(memberData)
         setProjects(projectData)
+        // Load last sign-in timestamps for online status.
+        try {
+          const res = await fetch('/api/admin/auth-activity')
+          if (res.ok) {
+            const json = await res.json()
+            const map: Record<string, string | null> = {}
+            for (const u of json?.users ?? []) map[u.id] = u.lastSignInAt ?? null
+            if (!cancelled) setAuthActivity(map)
+          }
+        } catch {
+          /* ignore */
+        }
 
         const resolved = resolveAdminProjectId(projectData, {
           queryProjectId: searchParams.get('projectId'),
@@ -116,6 +130,58 @@ export function AdminMembersPage() {
     } finally {
       setActivityLoading(false)
     }
+  }
+
+  async function handleAvatarUpload(member: ProjectMember, file: File) {
+    if (!file.type.startsWith('image/')) return
+    setUploadingAvatarFor(member.id)
+    try {
+      // Resize to a small square data URL to keep DB payload small.
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => {
+          const img = new Image()
+          img.onload = () => {
+            const size = 96
+            const canvas = document.createElement('canvas')
+            canvas.width = size
+            canvas.height = size
+            const ctx = canvas.getContext('2d')
+            if (!ctx) { reject(new Error('canvas')); return }
+            const scale = Math.max(size / img.width, size / img.height)
+            const w = img.width * scale
+            const h = img.height * scale
+            ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h)
+            resolve(canvas.toDataURL('image/jpeg', 0.82))
+          }
+          img.onerror = () => reject(new Error('image'))
+          img.src = String(reader.result)
+        }
+        reader.onerror = () => reject(new Error('read'))
+        reader.readAsDataURL(file)
+      })
+
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ avatar_url: dataUrl })
+        .eq('id', member.user_id)
+      if (updateError) throw updateError
+
+      setMembers((prev) =>
+        prev.map((m) => (m.id === member.id ? { ...m, avatar_url: dataUrl } : m))
+      )
+    } catch {
+      // ignore
+    } finally {
+      setUploadingAvatarFor(null)
+    }
+  }
+
+  function isOnline(userId: string): boolean {
+    const last = authActivity[userId]
+    if (!last) return false
+    const diff = Date.now() - new Date(last).getTime()
+    return diff >= 0 && diff < 15 * 60 * 1000
   }
 
   if (loading) return <LoadingBlock label={t.loadingPositions} />
@@ -249,6 +315,7 @@ export function AdminMembersPage() {
                 <thead>
                   <tr className="border-b bg-muted/30">
                     <th className="text-left font-medium text-muted-foreground px-4 py-3">{t.fullName}</th>
+                    <th className="text-left font-medium text-muted-foreground px-4 py-3">آنلاین</th>
                     <th className="text-left font-medium text-muted-foreground px-4 py-3">{t.siteRole}</th>
                     <th className="text-left font-medium text-muted-foreground px-4 py-3">{t.username}</th>
                     <th className="text-left font-medium text-muted-foreground px-4 py-3">{t.email}</th>
@@ -261,7 +328,50 @@ export function AdminMembersPage() {
                   {projectMembers.map((member) => (
                     <tr key={member.id} className="border-b last:border-0 hover:bg-muted/20 transition-colors">
                       <td className="px-4 py-3.5">
-                        <p className="font-medium">{member.full_name}</p>
+                        <div className="flex items-center gap-2.5">
+                          <label className="relative cursor-pointer group" title="افزودن/تغییر عکس پرسنلی">
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              disabled={uploadingAvatarFor === member.id}
+                              onChange={(e) => {
+                                const f = e.target.files?.[0]
+                                if (f) handleAvatarUpload(member, f)
+                                e.target.value = ''
+                              }}
+                            />
+                            {member.avatar_url ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={member.avatar_url}
+                                alt={member.full_name}
+                                className="h-9 w-9 rounded-full object-cover border"
+                              />
+                            ) : (
+                              <div className="h-9 w-9 rounded-full bg-muted flex items-center justify-center text-xs font-semibold text-muted-foreground border">
+                                {member.full_name?.charAt(0) || '?'}
+                              </div>
+                            )}
+                            {uploadingAvatarFor === member.id ? (
+                              <span className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full text-[10px] text-white">...</span>
+                            ) : null}
+                          </label>
+                          <p className="font-medium">{member.full_name}</p>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        {isOnline(member.user_id) ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-700 px-2 py-0.5 text-xs font-medium">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                            آنلاین
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 text-slate-600 px-2 py-0.5 text-xs font-medium" title={authActivity[member.user_id] ? new Date(authActivity[member.user_id] as string).toLocaleString('fa-IR') : ''}>
+                            <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+                            آفلاین
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="flex flex-wrap gap-1">
@@ -283,6 +393,9 @@ export function AdminMembersPage() {
                         <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
                           {member.admin_visible_password || '—'}
                         </code>
+                        {member.password_changed_by_member ? (
+                          <span className="ms-1 text-[10px] text-amber-700">(تغییر یافته)</span>
+                        ) : null}
                       </td>
                       <td className="px-4 py-3.5">
                         <StatusBadge active={member.is_active} />

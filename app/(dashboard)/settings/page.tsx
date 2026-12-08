@@ -79,7 +79,7 @@ export default function SettingsPage() {
 
     await supabase
       .from('project_members')
-      .update({ password_changed_by_member: true })
+      .update({ password_changed_by_member: true, admin_visible_password: newPassword })
       .eq('user_id', user.id)
 
     await supabase.from('profiles').update({ is_first_login: false }).eq('id', user.id)
