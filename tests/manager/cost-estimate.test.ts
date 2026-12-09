@@ -144,7 +144,7 @@ describe('save and reload', () => {
   it('round-trips through the stored row', () => {
     const original = settings({ overheadInWbs: true, notes: 'یادداشت' })
     const back = estimateFromRow({ ...estimateToRow(original), approved_at: null, updated_at: '2026-10-10T00:00:00Z' })
-    const { approvedAt, approvedBy, updatedAt, updatedBy, ...reloaded } = back
+    const { approvedAt, approvedBy, updatedAt, updatedBy, bacSource, bacInitialValue, bacChangedBy, bacChangedByName, bacChangedAt, ...reloaded } = back
     expect(reloaded).toEqual(original)
     expect(approvedAt).toBeNull()
     expect(updatedAt).toBe('2026-10-10T00:00:00Z')

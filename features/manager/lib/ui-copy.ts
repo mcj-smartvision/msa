@@ -737,6 +737,18 @@ const ESTIMATE_FA = {
   trendTitle: 'روند پیشرفت',
   trendHint: 'همان منحنی S داشبورد: برنامه (PV)، پیشرفت ثبت‌شده و ارزش کسب‌شده به درصد تجمعی.',
   activity: 'فعالیت',
+  bacField: 'BAC (بودجهٔ مصوب پروژه)',
+  bacFieldHint: 'عدد دستی؛ مبنای شاخص‌ها. «محاسبه از اجزا» پیشنهاد می‌دهد.',
+  computeFromParts: 'محاسبه از اجزا',
+  bacChangedByLine: (name: string, when: string) => `وارد شده توسط ${name} در ${when}`,
+  bacChangeReasonLabel: 'دلیل تغییر BAC',
+  bacChangeReasonRequired: 'برای تغییر BAC دلیل را بنویسید',
+  bacInitialLabel: 'BAC اولیه',
+  bacCurrentLabel: 'BAC فعلی',
+  reconciliationLine: (sum: string, diff: string | null) => `جمع بودجهٔ فعالیت‌ها: ${sum} | تفاوت با BAC: ${diff ?? '—'}`,
+  bacMigrationMissing: 'migration اجرا نشده: ستون‌های BAC یافت نشد. فایل database/120-project-bac-manual.sql را اجرا کنید.',
+  bacHistoryTitle: 'تاریخچهٔ تغییرات BAC',
+  noHistory: 'تغییری ثبت نشده است.',
 } as const
 
 const WEEKLY_FA = {

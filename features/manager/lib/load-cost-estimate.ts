@@ -73,6 +73,12 @@ export interface CostEstimateOverview {
   canEdit: boolean
   /** Migration 106 has not been run yet. */
   tableMissing: boolean
+  /** Migration 120 (manual BAC columns) has not been run yet. */
+  bacColumnsMissing: boolean
+  /** A manual BAC has been entered for this project. */
+  bacEntered: boolean
+  /** BAC computed from the current settings and WBS (helper suggestion). */
+  calculatedBacTotal: number
   project: { name: string; startDate: string | null; endDate: string | null }
   record: CostEstimateRecord | null
   /** The saved settings, or empty ones with the project dates suggested. */
@@ -177,6 +183,48 @@ export async function loadCostEstimateOverview(
     tableMissing = true
   }
   const record = estimateRes.data ? estimateFromRow(estimateRes.data as Row) : null
+
+  // Probe whether migration 120 (manual BAC columns) has been applied.
+  let bacColumnsMissing = false
+  if (!tableMissing) {
+    try {
+      const probe = await service.from('project_cost_estimates').select('bac_value').limit(1)
+      if (probe.error && /column .* does not exist|does not exist/i.test(probe.error.message ?? '')) bacColumnsMissing = true
+    } catch {
+      bacColumnsMissing = true
+    }
+  }
+  if (bacColumnsMissing) {
+    // Columns not present: treat any stored BAC as absent.
+    if (record) {
+      record.bacValue = null
+      record.bacSource = null
+      record.bacInitialValue = null
+      record.bacChangedBy = null
+      record.bacChangedAt = null
+    }
+  }
+
+  // Resolve the name of whoever last changed BAC.
+  if (record?.bacChangedBy) {
+    try {
+      const { data: prof } = await service
+        .from('profiles')
+        .select('full_name, name, email')
+        .eq('id', record.bacChangedBy)
+        .maybeSingle()
+      record.bacChangedByName =
+        (prof as Row | null)?.full_name != null
+          ? String((prof as Row).full_name)
+          : (prof as Row | null)?.name != null
+            ? String((prof as Row).name)
+            : (prof as Row | null)?.email != null
+              ? String((prof as Row).email)
+              : null
+    } catch {
+      record.bacChangedByName = null
+    }
+  }
   const project = {
     name: String(projectRes.data?.name ?? ''),
     startDate: toIsoDateOnly((projectRes.data?.start_date as string | null) ?? null),
@@ -200,8 +248,17 @@ export async function loadCostEstimateOverview(
     }))
     .sort((a, b) => compareWbs(a.wbs, b.wbs))
   const direct = wbsDirectCost(inputs.evm.basis, rows)
-  const bac = buildBac(settings, direct)
-  const issues = estimateIssues(settings, direct, bac)
+  const calculatedBac = buildBac(settings, direct)
+  const hasRecord = record != null
+  const storedBac = hasRecord && !bacColumnsMissing ? (record!.bacValue ?? null) : null
+  const effectiveBacTotal = hasRecord ? (storedBac ?? calculatedBac.bacTotal) : null
+  const bacEntered = hasRecord && effectiveBacTotal != null && effectiveBacTotal > 0
+  const bac: BacModel = {
+    ...calculatedBac,
+    bacBase: bacEntered ? calculatedBac.bacBase : null,
+    bacTotal: bacEntered ? (effectiveBacTotal as number) : 0,
+  }
+  const issues = estimateIssues(settings, direct, calculatedBac)
   const status = estimateStatus(record, issues)
 
   /* AC — the same model as «هزینه تا این لحظه» */
@@ -244,8 +301,8 @@ export async function loadCostEstimateOverview(
   const m = snapshot.metrics
   const hasProgress = m.activityCount > 0
   const evm = computeManagerEvm({
-    bacBase: record ? bac.bacBase : null,
-    bacTotal: record ? bac.bacTotal : null,
+    bacBase: bacEntered ? bac.bacBase : null,
+    bacTotal: bacEntered ? bac.bacTotal : null,
     contractValue: settings.contractValue,
     plannedPercent: hasProgress ? m.plannedPercent : null,
     earnedPercent: hasProgress ? m.earnedPercent : null,
@@ -339,6 +396,9 @@ export async function loadCostEstimateOverview(
     currency: ESTIMATE_CURRENCY,
     canEdit: canEdit && !tableMissing,
     tableMissing,
+    bacColumnsMissing,
+    bacEntered,
+    calculatedBacTotal: calculatedBac.bacTotal,
     project,
     record,
     settings,

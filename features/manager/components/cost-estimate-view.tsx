@@ -181,7 +181,7 @@ function Headline({ data }: { data: CostEstimateOverview }) {
         <Figure
           label={ESTIMATE_COPY.bacTotal}
           metrics={['estimate.bac_total']}
-          value={data.record ? toman(data.bac.bacTotal) : '—'}
+          value={data.bacEntered ? toman(data.bac.bacTotal) : '—'}
           hint={data.record ? ESTIMATE_COPY.bacHint(toman(data.bac.bacBase), toman(data.bac.riskReserve)) : ESTIMATE_COPY.notSaved}
           tone="orange"
         />
@@ -278,6 +278,7 @@ function AlertsSection({ alerts }: { alerts: EstimateAlert[] }) {
 /* ------------------------------------------------------------ Settings */
 
 interface FormState {
+  bacValue: string
   contractValue: string
   plannedStart: string
   plannedFinish: string
@@ -301,6 +302,7 @@ const moneyValue = (s: string) => {
 
 function toForm(s: CostEstimateSettings): FormState {
   return {
+    bacValue: moneyText(s.bacValue),
     contractValue: moneyText(s.contractValue),
     plannedStart: s.plannedStart ?? '',
     plannedFinish: s.plannedFinish ?? '',
@@ -326,6 +328,7 @@ function fromForm(f: FormState): Record<EstimateField, unknown> {
         ? null
         : Number(f.riskValue.replace(persianDigitRe, (d) => String(ESTIMATE_COPY.persianDigits.indexOf(d))))
   return {
+    bacValue: moneyValue(f.bacValue),
     contractValue: moneyValue(f.contractValue),
     plannedStart: f.plannedStart || null,
     plannedFinish: f.plannedFinish || null,
@@ -411,6 +414,8 @@ function SettingsSection({
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   const [acknowledged, setAcknowledged] = useState(false)
   const [pendingIssues, setPendingIssues] = useState<EstimateIssue[] | null>(null)
+  const [bacChangeReason, setBacChangeReason] = useState('')
+  const [bacFromFormula, setBacFromFormula] = useState(false)
 
   useEffect(() => {
     setForm(toForm(data.settings))
@@ -418,6 +423,10 @@ function SettingsSection({
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((f) => ({ ...f, [key]: value }))
   const disabled = !data.canEdit || saving != null
+  const storedBac = data.settings.bacValue
+  const enteredBac = moneyValue(form.bacValue)
+  const bacChanged = (storedBac ?? null) !== (enteredBac ?? null)
+  const bacReasonMissing = bacChanged && !bacChangeReason.trim()
   const months = plannedDurationMonths(form.plannedStart || null, form.plannedFinish || null)
   const warnings = data.issues.filter((i) => i.level === 'warning')
   const preview = useMemo(() => {
@@ -435,7 +444,14 @@ function SettingsSection({
       const response = await fetch('/api/manager/cost-estimate', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ projectId, settings: fromForm(form), approve, acknowledgeWarnings: approve && acknowledged }),
+        body: JSON.stringify({
+          projectId,
+          settings: fromForm(form),
+          approve,
+          acknowledgeWarnings: approve && acknowledged,
+          bacChangeReason: bacChangeReason.trim(),
+          bacSource: bacFromFormula ? 'calculated' : 'manual',
+        }),
       })
       const body = await response.json().catch(() => null)
       if (response.status === 400 && body?.fieldErrors) {
@@ -449,6 +465,8 @@ function SettingsSection({
       if (!response.ok) throw new Error(body?.error || ESTIMATE_COPY.saveFailed)
       setPendingIssues(null)
       setAcknowledged(false)
+      setBacChangeReason('')
+      setBacFromFormula(false)
       onSaved(body as CostEstimateOverview)
       setMessage({ tone: 'ok', text: approve ? ESTIMATE_COPY.savedApproved : ESTIMATE_COPY.savedDraft })
     } catch (saveError) {
@@ -480,6 +498,35 @@ function SettingsSection({
         }}
       >
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <Field id="ce-bac" label={ESTIMATE_COPY.bacField ?? 'BAC'} hint={ESTIMATE_COPY.bacFieldHint} error={fieldErrors.bacValue}>
+            <div className="flex gap-2">
+              <MoneyInput id="ce-bac" value={form.bacValue} onChange={(v) => { set('bacValue', v); setBacFromFormula(false) }} disabled={disabled} />
+              <Button
+                type="button"
+                variant="outline"
+                disabled={disabled}
+                onClick={() => {
+                  const suggested = preview?.bac.bacTotal ?? data.calculatedBacTotal
+                  if (suggested != null) {
+                    set('bacValue', formatMoneyFromNumber(suggested, 'fa'))
+                    setBacFromFormula(true)
+                  }
+                }}
+              >
+                {ESTIMATE_COPY.computeFromParts ?? 'محاسبه از اجزا'}
+              </Button>
+            </div>
+            {data.bacEntered || data.settings.bacValue != null ? (
+              <p className="mt-1 text-[11px] text-slate-500">
+                {ESTIMATE_COPY.bacChangedByLine
+                  ? ESTIMATE_COPY.bacChangedByLine(
+                      data.record?.bacChangedByName ?? '—',
+                      data.record?.bacChangedAt ? jalaliDateTime(data.record.bacChangedAt) : '—'
+                    )
+                  : `وارد شده توسط ${data.record?.bacChangedByName ?? '—'} در ${data.record?.bacChangedAt ? jalaliDateTime(data.record.bacChangedAt) : '—'}`}
+              </p>
+            ) : null}
+          </Field>
           <Field id="ce-contract" label={ESTIMATE_COPY.contractField(data.currency)} hint={ESTIMATE_COPY.contractFieldHint} error={fieldErrors.contractValue}>
             <MoneyInput id="ce-contract" value={form.contractValue} onChange={(v) => set('contractValue', v)} disabled={disabled} />
           </Field>
@@ -560,13 +607,34 @@ function SettingsSection({
 
         <IssuesList issues={shownIssues} />
 
+        {(() => {
+          const storedBac = data.settings.bacValue
+          const enteredBac = moneyValue(form.bacValue)
+          const bacChanged = (storedBac ?? null) !== (enteredBac ?? null)
+          return bacChanged ? (
+            <Field id="ce-bac-reason" label={ESTIMATE_COPY.bacChangeReasonLabel ?? 'دلیل تغییر BAC'}>
+              <textarea
+                id="ce-bac-reason"
+                rows={2}
+                value={bacChangeReason}
+                disabled={disabled}
+                onChange={(e) => setBacChangeReason(e.target.value)}
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+              />
+              {!bacChangeReason.trim() ? (
+                <p className="text-[11px] text-rose-700" role="alert">{ESTIMATE_COPY.bacChangeReasonRequired ?? 'برای تغییر BAC دلیل را بنویسید'}</p>
+              ) : null}
+            </Field>
+          ) : null
+        })()}
+
         {data.canEdit ? (
           <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
-            <Button type="submit" variant="outline" disabled={disabled}>
+            <Button type="submit" variant="outline" disabled={disabled || bacReasonMissing}>
               {saving === 'draft' ? <Spinner /> : <Save className="h-4 w-4" aria-hidden />}
               {ESTIMATE_COPY.saveDraft}
             </Button>
-            <Button type="button" disabled={disabled || (shownIssues.some((i) => i.level === 'warning') && !acknowledged)} onClick={() => void save(true)}>
+            <Button type="button" disabled={disabled || bacReasonMissing || (shownIssues.some((i) => i.level === 'warning') && !acknowledged)} onClick={() => void save(true)}>
               {saving === 'approve' ? <Spinner /> : <ShieldCheck className="h-4 w-4" aria-hidden />}
               {ESTIMATE_COPY.saveApprove}
             </Button>
@@ -605,6 +673,23 @@ function BacSection({ data }: { data: CostEstimateOverview }) {
       icon={<Sigma className="h-4 w-4" aria-hidden />}
       hint={ESTIMATE_COPY.bacCardHint}
     >
+      {data.bacEntered ? (
+        <div className="mb-3 grid grid-cols-2 gap-3 text-xs">
+          <div className="rounded-lg bg-slate-50 px-3 py-2">
+            <span className="font-semibold text-slate-600">{ESTIMATE_COPY.bacInitialLabel ?? 'BAC اولیه'}:</span>{' '}
+            <span className="tabular-nums">{toman(data.record?.bacInitialValue ?? data.bac.bacTotal)}</span>
+          </div>
+          <div className="rounded-lg bg-slate-50 px-3 py-2">
+            <span className="font-semibold text-slate-600">{ESTIMATE_COPY.bacCurrentLabel ?? 'BAC فعلی'}:</span>{' '}
+            <span className="tabular-nums">{toman(data.bac.bacTotal)}</span>
+          </div>
+        </div>
+      ) : null}
+      <p className="mb-3 text-xs text-slate-600">
+        {ESTIMATE_COPY.reconciliationLine
+          ? ESTIMATE_COPY.reconciliationLine(toman(data.direct.total), toman(data.bacEntered ? data.bac.bacTotal - data.direct.total : null))
+          : `جمع بودجهٔ فعالیت‌ها: ${toman(data.direct.total)} | تفاوت با BAC: ${toman(data.bacEntered ? data.bac.bacTotal - data.direct.total : null)}`}
+      </p>
       {!data.record ? (
         <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
           {ESTIMATE_COPY.bacPreview}
@@ -790,7 +875,9 @@ function TargetsSection({ data }: { data: CostEstimateOverview }) {
 function IndexCard({ label, value, formula, format }: { label: string; value: IndexValue; formula: string; format: 'money' | 'ratio' | 'days' | 'months' }) {
   const text =
     value.value == null
-      ? ESTIMATE_COPY.insufficient
+      ? value.reason === 'نامشخص'
+        ? 'نامشخص'
+        : ESTIMATE_COPY.insufficient
       : format === 'money'
         ? toman(value.value)
         : format === 'ratio'
@@ -919,6 +1006,14 @@ export function CostEstimateView({
   loading: boolean
 }) {
   const { data, setData, loading, error, reload } = useCostEstimate(projectId)
+  const [bacHistory, setBacHistory] = useState<Array<{ id: string; oldValue: number | null; newValue: number; reason: string; changedBy: string | null; changedAt: string | null }>>([])
+  useEffect(() => {
+    if (!projectId) return
+    void fetch(`/api/manager/cost-estimate/history?projectId=${encodeURIComponent(projectId)}`, { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((body) => setBacHistory(Array.isArray(body?.items) ? body.items : []))
+      .catch(() => setBacHistory([]))
+  }, [projectId, data?.record?.bacChangedAt])
   const settingsKey = useMemo(() => (data ? `${data.projectId}:${data.record?.updatedAt ?? 'new'}` : ''), [data])
 
   if (!projectId) return <EmptyNote title={ESTIMATE_COPY.noProject} />
@@ -937,6 +1032,11 @@ export function CostEstimateView({
   return (
     <CalcTraceProvider traces={data.traces}>
     <div className="space-y-6">
+      {data.bacColumnsMissing ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {ESTIMATE_COPY.bacMigrationMissing ?? 'migration اجرا نشده: ستون‌های BAC یافت نشد.'}
+        </div>
+      ) : null}
       <Headline data={data} />
       {loading ? (
         <p className="flex items-center gap-2 text-xs text-slate-500">
@@ -952,6 +1052,27 @@ export function CostEstimateView({
         <ScheduleSection data={data} />
         <ActualSection data={data} />
       </div>
+      <SectionCard
+        title={ESTIMATE_COPY.bacHistoryTitle ?? 'تاریخچهٔ تغییرات BAC'}
+        icon={<Receipt className="h-4 w-4" aria-hidden />}
+      >
+        {bacHistory.length === 0 ? (
+          <p className="text-xs text-slate-500">{ESTIMATE_COPY.noHistory ?? 'تغییری ثبت نشده است.'}</p>
+        ) : (
+          <ul className="divide-y divide-slate-100 text-xs">
+            {bacHistory.map((h) => (
+              <li key={h.id} className="py-2">
+                <div className="flex flex-wrap justify-between gap-2">
+                  <span className="tabular-nums">{h.oldValue == null ? '—' : toman(h.oldValue)} → {toman(h.newValue)}</span>
+                  <span className="text-slate-500">{h.changedAt ? jalaliDateTime(h.changedAt) : ''}</span>
+                </div>
+                <p className="mt-1 text-slate-600">{h.reason}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SectionCard>
+
       <SectionCard
         title={ESTIMATE_COPY.trendTitle}
         icon={<LineChartIcon className="h-4 w-4" aria-hidden />}

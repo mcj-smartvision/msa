@@ -17,9 +17,12 @@ import { loadCostEstimateOverview } from '@/features/manager/lib/load-cost-estim
 import { loadLiveCostInputs } from '@/features/finance/lib/load-live-cost-inputs'
 import {
   buildBac,
+  bacChangeReasonError,
+  bacValueChanged,
   canEditCostEstimate,
   estimateIssues,
   estimateToRow,
+  freezeInitialBac,
   validateEstimate,
   wbsDirectCost,
 } from '@/features/manager/lib/cost-estimate'
@@ -86,6 +89,8 @@ export async function PUT(request: NextRequest) {
       settings?: Record<string, unknown>
       approve?: boolean
       acknowledgeWarnings?: boolean
+      bacChangeReason?: string
+      bacSource?: 'manual' | 'calculated'
     } | null
     const projectId = body?.projectId ?? ''
     if (!projectId) throw new SiteOpsError('VALIDATION', R.projectIdRequired)
@@ -136,15 +141,63 @@ export async function PUT(request: NextRequest) {
     }
 
     const now = new Date().toISOString()
-    const { error } = await service.from('project_cost_estimates').upsert(
-      {
+
+    // BAC change control: detect a change in the manual BAC and require a reason.
+    const newBac = validation.value.bacValue
+    let oldBac: number | null = null
+    let initialBac: number | null = null
+    let bacColumnsPresent = true
+    try {
+      const { data: existing, error: exErr } = await service
+        .from('project_cost_estimates')
+        .select('bac_value, bac_initial_value')
+        .eq('project_id', projectId)
+        .maybeSingle()
+      if (exErr && /column .* does not exist|does not exist/i.test(exErr.message ?? '')) {
+        bacColumnsPresent = false
+      } else if (!exErr) {
+        oldBac = (existing as { bac_value?: number | null } | null)?.bac_value ?? null
+        initialBac = (existing as { bac_initial_value?: number | null } | null)?.bac_initial_value ?? null
+      }
+    } catch {
+      bacColumnsPresent = false
+    }
+
+    const bacChanged = bacValueChanged(oldBac, newBac, bacColumnsPresent)
+    const reasonError = bacChangeReasonError(bacChanged, body?.bacChangeReason)
+    if (reasonError) {
+      return NextResponse.json({ error: reasonError }, { status: 400 })
+    }
+    if (bacChanged && bacColumnsPresent) {
+      const reason = (body?.bacChangeReason ?? '').trim()
+      await service.from('project_bac_history').insert({
         project_id: projectId,
-        ...estimateToRow(validation.value),
-        approved_at: approve ? now : null,
-        approved_by: approve ? user.id : null,
-        updated_by: user.id,
-        updated_at: now,
-      },
+        old_value: oldBac,
+        new_value: newBac as number,
+        reason,
+        changed_by: user.id,
+        changed_at: now,
+      })
+    }
+
+    const upsertRow: Record<string, unknown> = {
+      project_id: projectId,
+      ...estimateToRow(validation.value),
+      approved_at: approve ? now : null,
+      approved_by: approve ? user.id : null,
+      updated_by: user.id,
+      updated_at: now,
+    }
+    if (bacColumnsPresent) {
+      upsertRow.bac_source = body?.bacSource === 'calculated' ? 'calculated' : 'manual'
+      upsertRow.bac_changed_by = user.id
+      upsertRow.bac_changed_at = now
+      // Freeze initial BAC on first registration.
+      upsertRow.bac_initial_value = freezeInitialBac(initialBac, newBac)
+    }
+
+    const { error } = await service.from('project_cost_estimates').upsert(
+      upsertRow,
       { onConflict: 'project_id' }
     )
     if (error) {

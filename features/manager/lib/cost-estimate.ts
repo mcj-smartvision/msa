@@ -25,6 +25,8 @@ export type RiskMode = 'percent' | 'amount'
 
 /** What the manager enters. `null` means "not entered yet", which is different from an explicit 0. */
 export interface CostEstimateSettings {
+  /** Manual BAC (budget at completion) entered by the project manager. Null = not entered yet. */
+  bacValue: number | null
   contractValue: number | null
   plannedStart: string | null
   plannedFinish: string | null
@@ -42,6 +44,11 @@ export interface CostEstimateSettings {
 }
 
 export interface CostEstimateRecord extends CostEstimateSettings {
+  bacSource: 'manual' | 'calculated' | null
+  bacInitialValue: number | null
+  bacChangedBy: string | null
+  bacChangedByName: string | null
+  bacChangedAt: string | null
   approvedAt: string | null
   approvedBy: string | null
   updatedAt: string | null
@@ -49,6 +56,7 @@ export interface CostEstimateRecord extends CostEstimateSettings {
 }
 
 export const EMPTY_ESTIMATE: CostEstimateSettings = {
+  bacValue: null,
   contractValue: null,
   plannedStart: null,
   plannedFinish: null,
@@ -80,6 +88,12 @@ function strOrNull(value: unknown): string | null {
 
 export function estimateFromRow(row: Row): CostEstimateRecord {
   return {
+    bacValue: numOrNull(row.bac_value),
+    bacSource: (row.bac_source === 'manual' || row.bac_source === 'calculated') ? row.bac_source : null,
+    bacInitialValue: numOrNull(row.bac_initial_value),
+    bacChangedBy: strOrNull(row.bac_changed_by),
+    bacChangedByName: null,
+    bacChangedAt: strOrNull(row.bac_changed_at),
     contractValue: numOrNull(row.contract_value),
     plannedStart: toIsoDateOnly(strOrNull(row.planned_start)),
     plannedFinish: toIsoDateOnly(strOrNull(row.planned_finish)),
@@ -102,6 +116,7 @@ export function estimateFromRow(row: Row): CostEstimateRecord {
 
 export function estimateToRow(settings: CostEstimateSettings): Row {
   return {
+    bac_value: settings.bacValue,
     contract_value: settings.contractValue,
     planned_start: settings.plannedStart,
     planned_finish: settings.plannedFinish,
@@ -127,6 +142,7 @@ export type EstimateValidation =
   | { ok: false; errors: Partial<Record<EstimateField, string>> }
 
 const AMOUNT_FIELDS: Array<[EstimateField, string]> = [
+  ['bacValue', 'BAC'],
   ['contractValue', 'ارزش قرارداد'],
   ['monthlyOverhead', 'بالاسری ماهانه'],
   ['monthlyPersonnel', 'هزینهٔ ماهانهٔ پرسنل'],
@@ -171,6 +187,8 @@ export function validateEstimate(input: Partial<Record<EstimateField, unknown>>)
 
   const notes = typeof input.notes === 'string' ? input.notes.trim() : ''
   value.notes = notes ? notes.slice(0, 2000) : null
+
+  if (value.bacValue != null && !(value.bacValue > 0)) errors.bacValue = 'BAC باید عددی بزرگ‌تر از صفر باشد'
 
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, value }
 }
@@ -526,7 +544,7 @@ export function computeManagerEvm(input: {
   ac: number
 }): ManagerEvm {
   const bac = input.bacBase != null && input.bacBase > 0 ? input.bacBase : null
-  const noBac = 'BAC پایه ثبت نشده یا صفر است'
+  const noBac = 'نامشخص'
   const pct = (p: number | null) => (p == null || !Number.isFinite(p) ? null : Math.min(100, Math.max(0, p)))
   const planned = pct(input.plannedPercent)
   const earned = pct(input.earnedPercent)
@@ -585,6 +603,36 @@ export function computeManagerEvm(input: {
     margin,
     eacFormula: 'EAC = AC + (BAC پایه − EV) ÷ CPI — فرض: کار باقی‌مانده با همان کارایی هزینه‌ای تاکنون انجام می‌شود',
   }
+}
+
+/* ------------------------------------------------------------- BAC change control */
+
+/** True when the manual BAC actually changed between the stored row and the new submission. */
+export function bacValueChanged(
+  oldBac: number | null,
+  newBac: number | null,
+  columnsPresent = true
+): boolean {
+  if (!columnsPresent) return false
+  if (oldBac === newBac) return false
+  if (oldBac == null && newBac == null) return false
+  return true
+}
+
+/** Initial BAC is frozen on first registration; later edits keep the original value. */
+export function freezeInitialBac(initialBac: number | null, newBac: number | null): number | null {
+  return initialBac != null ? initialBac : newBac
+}
+
+/** Returns an error message when a BAC change has no reason; null otherwise. */
+export function bacChangeReasonError(
+  changed: boolean,
+  reason: string | null | undefined
+): string | null {
+  if (!changed) return null
+  const r = (reason ?? '').trim()
+  if (!r) return 'برای تغییر BAC دلیل را بنویسید'
+  return null
 }
 
 /* ------------------------------------------------------------------- Alerts */
