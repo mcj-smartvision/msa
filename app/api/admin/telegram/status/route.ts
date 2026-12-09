@@ -41,6 +41,7 @@ export interface TelegramHealth {
   }
   expectedWebhookUrl: string
   tables: Array<{ name: string; exists: boolean }>
+  tableCheckError: string | null
   webhook: {
     url: string
     matchesExpected: boolean
@@ -69,16 +70,42 @@ async function tableExists(service: SupabaseClient, table: string): Promise<bool
   return true
 }
 
+/**
+ * Prefer information_schema via the helper RPC. Fall back to probing selects
+ * when the helper is missing (e.g. migration not run) so the check still works.
+ */
+async function existingTableNames(service: SupabaseClient): Promise<{ names: Set<string>; helperError: string | null }> {
+  const { data, error } = await service.rpc('check_tables_exist', { table_names: REQUIRED_TABLES })
+  if (!error && Array.isArray(data)) {
+    return { names: new Set(data.map((row: { table_name: string }) => row.table_name)), helperError: null }
+  }
+  // Fallback: probe each table. Record the helper error so the UI can explain it.
+  const probed = await Promise.all(
+    REQUIRED_TABLES.map(async (name) => ({ name, exists: await tableExists(service, name) }))
+  )
+  return {
+    names: new Set(probed.filter((row) => row.exists).map((row) => row.name)),
+    helperError: error?.message ?? 'helper function missing',
+  }
+}
+
 async function loadHealth(service: SupabaseClient): Promise<TelegramHealth> {
   const expectedWebhookUrl = `${appBaseUrl()}/api/telegram/webhook`
 
-  const [tableResults, webhookResult] = await Promise.all([
-    Promise.all(REQUIRED_TABLES.map(async (name) => ({ name, exists: await tableExists(service, name) }))),
+  const [tableCheck, webhookResult] = await Promise.all([
+    existingTableNames(service),
     telegramToken() ? getTelegramWebhookInfo() : Promise.resolve(null),
   ])
 
   const live = webhookResult?.ok ? webhookResult.result : null
   const url = live?.url ?? ''
+
+  let webhookError: string | null = webhookResult && !webhookResult.ok ? webhookResult.error : null
+  if (webhookError && /abort|timeout/i.test(webhookError)) {
+    webhookError = 'Telegram webhook info timed out after 6 seconds. Check network or bot token.'
+  }
+
+  const tables = REQUIRED_TABLES.map((name) => ({ name, exists: tableCheck.names.has(name) }))
 
   return {
     env: {
@@ -89,14 +116,15 @@ async function loadHealth(service: SupabaseClient): Promise<TelegramHealth> {
       cronSecret: Boolean(process.env.CRON_SECRET?.trim()),
     },
     expectedWebhookUrl,
-    tables: tableResults,
+    tables,
+    tableCheckError: tableCheck.helperError,
     webhook: {
       url,
       matchesExpected: Boolean(url) && url.replace(/\/+$/, '') === expectedWebhookUrl.replace(/\/+$/, ''),
       pendingUpdateCount: live?.pending_update_count ?? 0,
       lastErrorMessage: live?.last_error_message ?? null,
       lastErrorDate: live?.last_error_date ?? null,
-      error: webhookResult && !webhookResult.ok ? webhookResult.error : null,
+      error: webhookError,
     },
   }
 }

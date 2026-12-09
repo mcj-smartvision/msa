@@ -48,6 +48,7 @@ interface Health {
   }
   expectedWebhookUrl: string
   tables: Array<{ name: string; exists: boolean }>
+  tableCheckError: string | null
   webhook: {
     url: string
     matchesExpected: boolean
@@ -473,6 +474,13 @@ function HealthCard({ health }: { health: Health }) {
               {missingTables.map((t) => t.name).join(', ')}
             </p>
             <p className="mt-1 text-xs">فایل database/119-telegram-notifications.sql را در Supabase اجرا کنید.</p>
+          </div>
+        ) : null}
+
+        {health.tableCheckError ? (
+          <div className="rounded-[10px] border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            بررسی جدول‌ها با information_schema انجام نشد (fallback استفاده شد):{' '}
+            <span dir="ltr">{health.tableCheckError}</span>
           </div>
         ) : null}
 

@@ -216,3 +216,16 @@ ON CONFLICT DO NOTHING;
 INSERT INTO public.app_settings (key, value)
 VALUES ('admin_login_alerts', '{"enabled": false}'::jsonb)
 ON CONFLICT (key) DO NOTHING;
+
+-- -----------------------------------------------------
+-- 8) Helper: list which of the given tables exist (for admin health check)
+-- -----------------------------------------------------
+CREATE OR REPLACE FUNCTION public.check_tables_exist(table_names text[])
+RETURNS TABLE(table_name text) AS $$
+  SELECT t.table_name::text
+  FROM information_schema.tables t
+  WHERE t.table_schema = 'public'
+    AND t.table_name = ANY(table_names);
+$$ LANGUAGE sql SECURITY DEFINER;
+
+GRANT EXECUTE ON FUNCTION public.check_tables_exist(text[]) TO service_role;
