@@ -23,7 +23,13 @@ interface Role {
   label: string
 }
 
-type Result = { sent: number; notConnected: number; failed: number; total: number } | null
+type Result = {
+  sent: number
+  notConnected: number
+  failed: number
+  queued: number
+  total: number
+} | null
 
 export function NotificationBroadcastPage() {
   const [projects, setProjects] = useState<Project[]>([])
@@ -166,7 +172,7 @@ export function NotificationBroadcastPage() {
 
           {result ? (
             <div className="rounded-[10px] border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-              ارسال‌شده: {result.sent} · متصل نیست: {result.notConnected} · ناموفق: {result.failed} · کل: {result.total}
+              ارسال‌شده: {result.sent} · در صف: {result.queued} · متصل نیست: {result.notConnected} · ناموفق: {result.failed} · کل: {result.total}
             </div>
           ) : null}
 

@@ -30,7 +30,7 @@ export async function GET() {
     if (!admin) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
 
     const service = createServiceClient()
-    const [{ data: profiles }, { data: connections }, { data: memberRows }] = await Promise.all([
+    const [profilesRes, connectionsRes, memberRowsRes] = await Promise.all([
       service
         .from('profiles')
         .select('id, full_name, email, contact_email, is_active')
@@ -47,6 +47,19 @@ export async function GET() {
         .eq('is_active', true)
         .limit(5000),
     ])
+
+    const { data: profiles } = profilesRes
+    const { data: connections } = connectionsRes
+    const { data: memberRows } = memberRowsRes
+
+    // A missing table or view (e.g. migration 119 not run) would otherwise
+    // look like "nobody is connected". Say it out loud instead.
+    const warnings: string[] = []
+    if (profilesRes.error) warnings.push(`profiles: ${profilesRes.error.message}`)
+    if (connectionsRes.error) {
+      warnings.push(`user_notification_connections: ${connectionsRes.error.message}`)
+    }
+    if (memberRowsRes.error) warnings.push(`v_project_members_with_positions: ${memberRowsRes.error.message}`)
 
     const connectionByUser = new Map<string, { chatId: string | null; enabled: boolean; connectedAt: string | null }>()
     for (const row of connections ?? []) {
@@ -86,6 +99,7 @@ export async function GET() {
 
     return NextResponse.json({
       members,
+      warnings,
       summary: {
         total: members.length,
         connected: members.filter((m) => m.connected).length,

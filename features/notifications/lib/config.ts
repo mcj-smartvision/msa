@@ -75,5 +75,17 @@ export const NOTIFY_SEND_TIMEOUT_MS = 1_200
 /** Max parallel sends for one event. */
 export const NOTIFY_CONCURRENCY = 6
 
+/**
+ * Time one cron outbox run may spend on sending (ms). Rows that are not
+ * reached stay `pending` and the next run picks them up.
+ */
+export const OUTBOX_RUN_BUDGET_MS = 8_000
+
+/**
+ * Time one broadcast request may spend on sending (ms). All other rows are
+ * already queued, so the cron sends them later.
+ */
+export const BROADCAST_SEND_BUDGET_MS = 8_000
+
 /** Webhook flood guard: at most this many updates per chat in the window. */
 export const WEBHOOK_RATE_LIMIT = { max: 12, windowMs: 60_000 }

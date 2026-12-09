@@ -3,21 +3,24 @@
  * @purpose پیام همگانی ادمین با انتخاب مخاطب
  * @safe-to-edit CAREFUL
  * @affects پنل ادمین اعلان‌ها
- * @depends-on features/notifications/lib/access, features/notifications/lib/notify, features/notifications/lib/recipients
+ * @depends-on features/notifications/lib/access, features/notifications/lib/outbox, features/notifications/lib/recipients
  */
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/shared/lib/supabase/server'
 import { createServiceClient } from '@/shared/lib/supabase/service'
 import { getAdminUser } from '@/features/notifications/lib/access'
-import { deliverToUser } from '@/features/notifications/lib/notify'
+import { BROADCAST_SEND_BUDGET_MS } from '@/features/notifications/lib/config'
+import { enqueueMany, processOutbox } from '@/features/notifications/lib/outbox'
 import {
   getActiveProfileIds,
+  getConnectedRecipients,
   getProjectMemberIds,
   getRoleRecipientIds,
 } from '@/features/notifications/lib/recipients'
 
 export const runtime = 'nodejs'
+export const maxDuration = 60
 
 export async function POST(request: NextRequest) {
   try {
@@ -52,21 +55,35 @@ export async function POST(request: NextRequest) {
       recipientIds = await getActiveProfileIds(service)
     }
 
+    // Queue every message first, so nothing is lost if a send is slow.
     const batchId = `broadcast:${Date.now()}`
-    const counts = { sent: 0, notConnected: 0, failed: 0 }
+    const targets = await getConnectedRecipients(service, recipientIds, 'broadcast')
 
-    for (const userId of recipientIds) {
-      const outcome = await deliverToUser(service, userId, {
+    const { enqueued } = await enqueueMany(
+      service,
+      targets.map((target) => ({
+        recipientId: target.userId,
+        chatId: target.chatId,
         eventType: 'broadcast',
         text,
-        dedupeKey: `${batchId}:${userId}`,
-      })
-      if (outcome === 'sent') counts.sent += 1
-      else if (outcome === 'skipped') counts.notConnected += 1
-      else counts.failed += 1
-    }
+        dedupeKey: `${batchId}:${target.userId}`,
+      }))
+    )
 
-    return NextResponse.json({ ok: true, total: recipientIds.length, ...counts })
+    // Then send what fits in the time budget. The rest stays queued for cron.
+    const run = await processOutbox(service, enqueued, {
+      dedupePrefix: batchId,
+      budgetMs: BROADCAST_SEND_BUDGET_MS,
+    })
+
+    return NextResponse.json({
+      ok: true,
+      total: recipientIds.length,
+      notConnected: recipientIds.length - targets.length,
+      sent: run.sent,
+      failed: run.failed,
+      queued: run.remaining,
+    })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'broadcast failed'
     return NextResponse.json({ error: message }, { status: 500 })

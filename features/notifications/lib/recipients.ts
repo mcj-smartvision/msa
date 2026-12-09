@@ -28,6 +28,46 @@ export async function getConnection(
   }
 }
 
+export interface ConnectedRecipient {
+  userId: string
+  chatId: string
+}
+
+/**
+ * Filter `userIds` down to the users who have a working Telegram connection
+ * and did not switch `eventType` off. One query per 200 ids.
+ */
+export async function getConnectedRecipients(
+  client: SupabaseClient,
+  userIds: string[],
+  eventType?: string
+): Promise<ConnectedRecipient[]> {
+  const out: ConnectedRecipient[] = []
+  for (let i = 0; i < userIds.length; i += 200) {
+    const { data, error } = await client
+      .from('user_notification_connections')
+      .select('user_id, chat_id, notifications_enabled, preferences')
+      .eq('channel', 'telegram')
+      .in('user_id', userIds.slice(i, i + 200))
+
+    // Do not turn a broken query into "nobody is connected".
+    if (error) throw new Error(`user_notification_connections: ${error.message}`)
+
+    for (const raw of data ?? []) {
+      const row = raw as {
+        user_id: string
+        chat_id: string | null
+        notifications_enabled: boolean
+        preferences: Record<string, boolean> | null
+      }
+      if (!row.chat_id || !row.notifications_enabled) continue
+      if (eventType && row.preferences?.[eventType] === false) continue
+      out.push({ userId: row.user_id, chatId: row.chat_id })
+    }
+  }
+  return out
+}
+
 /**
  * Users who hold `role` inside `projectId` and are active members of it.
  * Membership is the access check: no project access, no notification.

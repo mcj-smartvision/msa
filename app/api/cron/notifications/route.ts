@@ -10,6 +10,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/shared/lib/supabase/service'
 import { processOutbox } from '@/features/notifications/lib/outbox'
 
+export const maxDuration = 60
+
 function authorized(request: NextRequest): boolean {
   const secret = process.env.CRON_SECRET?.trim()
   if (!secret) return false
@@ -23,7 +25,7 @@ async function run(request: NextRequest) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   }
   try {
-    const result = await processOutbox(createServiceClient(), 40)
+    const result = await processOutbox(createServiceClient(), 200)
     return NextResponse.json({ ok: true, ...result })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'outbox failed'

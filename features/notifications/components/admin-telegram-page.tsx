@@ -39,6 +39,7 @@ interface MemberRow {
 
 interface StatusResponse {
   members: MemberRow[]
+  warnings?: string[]
   summary: { total: number; connected: number; disconnected: number }
   telegram: { configured: boolean; botUsername: string; webhookSecretSet: boolean }
 }
@@ -219,6 +220,19 @@ export function AdminTelegramPage() {
         <div className="rounded-[10px] border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
           {message}
           {counts ? null : null}
+        </div>
+      ) : null}
+
+      {data.warnings?.length ? (
+        <div className="rounded-[10px] border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p className="font-medium">خطا در خواندن داده‌ها — آمار زیر قابل اعتماد نیست:</p>
+          <ul className="mt-1 list-disc ps-5 text-xs">
+            {data.warnings.map((warning) => (
+              <li key={warning} dir="ltr">
+                {warning}
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
 
