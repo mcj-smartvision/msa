@@ -14,6 +14,7 @@ import { formatLoginDisplay } from '@/shared/lib/auth/login-identifier'
 import { accountCopy } from '@/features/account/config'
 import { useLocale } from '@/shared/components/i18n/locale-provider'
 import { Alert, AlertDescription } from '@/shared/components/ui/alert'
+import { TelegramConnectCard } from '@/features/notifications/components/telegram-connect-card'
 
 type ProfileRow = {
   email: string | null
@@ -149,6 +150,7 @@ export function AccountProfileView() {
           </ul>
         )}
       </div>
+      <TelegramConnectCard />
     </div>
   )
 }

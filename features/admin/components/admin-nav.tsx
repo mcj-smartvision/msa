@@ -17,6 +17,8 @@ Users,
 FolderKanban,
 Settings,
 ChevronDown,
+Bell,
+Send,
 type LucideIcon,
 } from 'lucide-react'
 import { BrandLogo } from '@/shared/components/brand/brand-logo'
@@ -195,6 +197,7 @@ function AdminFlatNav({ compact }: { compact?: boolean }) {
 
   const dashboardsOpen = openGroups.dashboards ?? pathname.startsWith('/dashboard/')
   const projectsOpen = openGroups.projects ?? pathname.startsWith('/admin/projects')
+  const notificationsOpen = openGroups.notifications ?? pathname.startsWith('/admin/notifications')
 
   return (
     <div className={cn(compact ? 'flex flex-wrap gap-1' : 'space-y-1')}>
@@ -210,6 +213,35 @@ function AdminFlatNav({ compact }: { compact?: boolean }) {
         icon={Users}
         active={linkActive('/admin/members')}
       />
+      <FlatLink
+        href="/admin/telegram"
+        label="وضعیت اتصال تلگرام"
+        icon={Send}
+        active={linkActive('/admin/telegram')}
+      />
+      <NavGroup
+        label="اعلان‌ها"
+        icon={Bell}
+        active={linkActive('/admin/notifications')}
+        open={notificationsOpen}
+        onToggle={() => toggleGroup('notifications')}
+      >
+        <NestedLink
+          href="/admin/notifications/rules"
+          label="قوانین اعلان"
+          active={pathname.startsWith('/admin/notifications/rules')}
+        />
+        <NestedLink
+          href="/admin/notifications/broadcast"
+          label="پیام همگانی"
+          active={pathname.startsWith('/admin/notifications/broadcast')}
+        />
+        <NestedLink
+          href="/admin/notifications/logs"
+          label="تاریخچهٔ اعلان‌ها"
+          active={pathname.startsWith('/admin/notifications/logs')}
+        />
+      </NavGroup>
       <NavGroup
         label={loc.projects}
         icon={FolderKanban}

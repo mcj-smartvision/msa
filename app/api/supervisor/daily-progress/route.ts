@@ -8,6 +8,9 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/shared/lib/supabase/server'
+import { createServiceClient } from '@/shared/lib/supabase/service'
+import { notifyEvent } from '@/features/notifications/lib/notify'
+import { dailyReportMessage, reportLink } from '@/features/notifications/lib/templates'
 import { refreshScheduleAfterProgress } from '@/features/schedule/lib/refresh-after-progress'
 import { assertProjectAccess, requireUser } from '@/features/site-ops/lib/auth'
 import { parseDailyReportActivityRef } from '@/features/supervisor/lib/daily-report-activities'
@@ -248,6 +251,34 @@ export async function POST(request: NextRequest) {
       })
     } catch (metaError) {
       console.error('[supervisor/daily-progress] weather snapshot', metaError)
+    }
+
+    // Telegram notification: fan out to the submitter and the configured roles.
+    // Wrapped so a notification problem can never fail the report save.
+    try {
+      const service = createServiceClient()
+      const [projectRes, actorRes] = await Promise.all([
+        service.from('projects').select('name').eq('id', projectId).maybeSingle(),
+        service.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
+      ])
+      const projectRow = projectRes.data as { name?: string } | null
+      const actorRow = actorRes.data as { full_name?: string } | null
+      await notifyEvent(service, {
+        eventType: 'daily_report',
+        projectId,
+        actorId: user.id,
+        text: dailyReportMessage({
+          projectName: projectRow?.name ?? 'پروژه',
+          actorName: actorRow?.full_name?.trim() || user.email || 'عضو',
+          reportDate,
+          activityCount: updates.length,
+          updatedCount: result.updatedTasks + result.updatedPackages,
+        }),
+        link: reportLink(projectId, reportDate),
+        dedupeKey: `daily_report:${projectId}:${user.id}:${reportDate}`,
+      })
+    } catch (notifyError) {
+      console.error('[supervisor/daily-progress] notify', notifyError)
     }
 
     return NextResponse.json({

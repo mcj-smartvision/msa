@@ -68,6 +68,8 @@ export default function LoginPage() {
           entityType: 'user',
           entityId: signedInUser.id,
         })
+        // Best-effort Telegram login alert. Must not block or break sign-in.
+        void fetch('/api/notifications/login', { method: 'POST', keepalive: true }).catch(() => {})
       }
 
       if (redirectParam && redirectParam !== '/login') {
