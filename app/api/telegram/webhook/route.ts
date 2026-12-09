@@ -57,15 +57,30 @@ type TelegramUpdate = {
   }
 }
 
+/** Telegram sends updates with POST only. A browser opening this path gets 405. */
+export async function GET() {
+  return NextResponse.json(
+    { ok: false, error: 'method_not_allowed', hint: 'Telegram calls this path with POST only.' },
+    { status: 405, headers: { Allow: 'POST' } }
+  )
+}
+
 export async function POST(request: NextRequest) {
-  if (!secretMatches(request.headers.get('x-telegram-bot-api-secret-token'))) {
-    return NextResponse.json({ ok: false }, { status: 401 })
+  const header = request.headers.get('x-telegram-bot-api-secret-token')
+  if (!secretMatches(header)) {
+    const expected = telegramWebhookSecret()
+    console.error(
+      '[telegram/webhook] 401: secret mismatch',
+      JSON.stringify({ secretConfigured: Boolean(expected), headerPresent: Boolean(header) })
+    )
+    return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 })
   }
 
   let update: TelegramUpdate
   try {
     update = (await request.json()) as TelegramUpdate
-  } catch {
+  } catch (error) {
+    console.error('[telegram/webhook] bad JSON body:', error)
     return NextResponse.json({ ok: true })
   }
 
@@ -76,7 +91,8 @@ export async function POST(request: NextRequest) {
       await handleMessage(update.message)
     }
   } catch (error) {
-    console.error('[telegram/webhook]', error)
+    // Always answer 200. Telegram retries hard on 5xx and would loop forever.
+    console.error('[telegram/webhook] handler failed:', error)
   }
 
   // Telegram only needs 200 OK.

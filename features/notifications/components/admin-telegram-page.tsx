@@ -10,6 +10,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import {
+  AlertTriangle,
   Check,
   Copy,
   Loader2,
@@ -37,9 +38,30 @@ interface MemberRow {
   roles: string[]
 }
 
+interface Health {
+  env: {
+    telegramBotToken: boolean
+    telegramBotUsername: boolean
+    telegramWebhookSecret: boolean
+    appUrl: boolean
+    cronSecret: boolean
+  }
+  expectedWebhookUrl: string
+  tables: Array<{ name: string; exists: boolean }>
+  webhook: {
+    url: string
+    matchesExpected: boolean
+    pendingUpdateCount: number
+    lastErrorMessage: string | null
+    lastErrorDate: number | null
+    error: string | null
+  }
+}
+
 interface StatusResponse {
   members: MemberRow[]
   warnings?: string[]
+  health?: Health
   summary: { total: number; connected: number; disconnected: number }
   telegram: { configured: boolean; botUsername: string; webhookSecretSet: boolean }
 }
@@ -157,7 +179,13 @@ export function AdminTelegramPage() {
       const res = await fetch('/api/admin/telegram/set-webhook', { method: 'POST' })
       const json = await res.json()
       if (!res.ok) throw new Error(json?.error || 'ثبت webhook ناموفق بود')
-      setMessage(`webhook ثبت شد: ${json.url}`)
+      const live = json.info as { url?: string; pendingUpdateCount?: number; lastErrorMessage?: string | null } | null
+      setMessage(
+        live?.url
+          ? `webhook ثبت شد: ${live.url} · در انتظار: ${live.pendingUpdateCount ?? 0}`
+          : `webhook ثبت شد: ${json.url} (خواندن وضعیت ناموفق: ${json.infoError ?? 'نامشخص'})`
+      )
+      await load()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'ثبت webhook ناموفق بود')
     } finally {
@@ -236,6 +264,8 @@ export function AdminTelegramPage() {
         </div>
       ) : null}
 
+      {data.health ? <HealthCard health={data.health} /> : null}
+
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard icon={Users} label="کل اعضا" value={data.summary.total} />
         <StatCard icon={Check} label="متصل" value={data.summary.connected} tone="emerald" />
@@ -253,7 +283,7 @@ export function AdminTelegramPage() {
             <InfoRow label="Webhook secret" value={data.telegram.webhookSecretSet ? 'تنظیم شده' : 'تنظیم نشده'} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" onClick={registerWebhook} disabled={Boolean(busy)}>
+            <Button type="button" onClick={registerWebhook} disabled={Boolean(busy)}>
               {busy === 'webhook' ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
               ثبت webhook
             </Button>
@@ -395,6 +425,117 @@ export function AdminTelegramPage() {
         </div>
       ) : null}
     </div>
+  )
+}
+
+function HealthCard({ health }: { health: Health }) {
+  const webhookUrl = health.webhook.url
+  const webhookBroken = !webhookUrl || !health.webhook.matchesExpected
+  const missingTables = health.tables.filter((t) => !t.exists)
+  const envRows: Array<{ label: string; ok: boolean }> = [
+    { label: 'TELEGRAM_BOT_TOKEN', ok: health.env.telegramBotToken },
+    { label: 'TELEGRAM_BOT_USERNAME', ok: health.env.telegramBotUsername },
+    { label: 'TELEGRAM_WEBHOOK_SECRET', ok: health.env.telegramWebhookSecret },
+    { label: 'NEXT_PUBLIC_APP_URL', ok: health.env.appUrl },
+    { label: 'CRON_SECRET', ok: health.env.cronSecret },
+  ]
+
+  return (
+    <Card className="shadow-card">
+      <CardHeader className="border-b bg-muted/20 pb-4">
+        <CardTitle className="text-base font-semibold">چک‌لیست سلامت</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4 pt-4">
+        {webhookBroken ? (
+          <div className="rounded-[10px] border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+            <p className="flex items-center gap-2 font-medium">
+              <AlertTriangle className="h-4 w-4" />
+              webhook ثبت نشده یا آدرس آن درست نیست. ربات به هیچ پیامی پاسخ نمی‌دهد.
+            </p>
+            <p className="mt-1 text-xs">
+              آدرس فعلی در تلگرام: <span dir="ltr">{webhookUrl || '(خالی)'}</span>
+            </p>
+            <p className="text-xs">
+              آدرس لازم: <span dir="ltr">{health.expectedWebhookUrl}</span>
+            </p>
+            {health.webhook.error ? (
+              <p dir="ltr" className="mt-1 text-xs">
+                {health.webhook.error}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {missingTables.length ? (
+          <div className="rounded-[10px] border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+            <p className="font-medium">جدول‌های migration 119 وجود ندارند:</p>
+            <p dir="ltr" className="mt-1 text-xs">
+              {missingTables.map((t) => t.name).join(', ')}
+            </p>
+            <p className="mt-1 text-xs">فایل database/119-telegram-notifications.sql را در Supabase اجرا کنید.</p>
+          </div>
+        ) : null}
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-[10px] border border-slate-200 px-3 py-2">
+            <p className="mb-1 text-[11px] text-slate-500">متغیرهای محیطی</p>
+            <ul className="space-y-1 text-xs">
+              {envRows.map((row) => (
+                <li key={row.label} className="flex items-center justify-between gap-2">
+                  <span dir="ltr" className="text-slate-700">
+                    {row.label}
+                  </span>
+                  <span className={row.ok ? 'font-medium text-emerald-700' : 'font-medium text-red-700'}>
+                    {row.ok ? 'هست' : 'نیست'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="rounded-[10px] border border-slate-200 px-3 py-2">
+            <p className="mb-1 text-[11px] text-slate-500">جدول‌های دیتابیس</p>
+            <ul className="space-y-1 text-xs">
+              {health.tables.map((table) => (
+                <li key={table.name} className="flex items-center justify-between gap-2">
+                  <span dir="ltr" className="text-slate-700">
+                    {table.name}
+                  </span>
+                  <span className={table.exists ? 'font-medium text-emerald-700' : 'font-medium text-red-700'}>
+                    {table.exists ? 'هست' : 'نیست'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className="rounded-[10px] border border-slate-200 px-3 py-2">
+          <p className="mb-1 text-[11px] text-slate-500">webhook</p>
+          <div className="grid gap-2 text-xs sm:grid-cols-3">
+            <p className="truncate">
+              آدرس: <span dir="ltr">{webhookUrl || '(خالی)'}</span>
+            </p>
+            <p>
+              آدرس درست:{' '}
+              <span className={health.webhook.matchesExpected ? 'font-medium text-emerald-700' : 'font-medium text-red-700'}>
+                {health.webhook.matchesExpected ? 'بله' : 'نه'}
+              </span>
+            </p>
+            <p>
+              در انتظار: {health.webhook.pendingUpdateCount.toLocaleString('fa-IR-u-nu-latn')}
+            </p>
+          </div>
+          {health.webhook.lastErrorMessage ? (
+            <p dir="ltr" className="mt-1 text-xs text-red-700">
+              last_error_message: {health.webhook.lastErrorMessage}
+            </p>
+          ) : (
+            <p className="mt-1 text-xs text-slate-500">last_error_message: (خالی)</p>
+          )}
+        </div>
+      </CardContent>
+    </Card>
   )
 }
 

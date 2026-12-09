@@ -13,6 +13,11 @@ const nextConfig = {
       bodySizeLimit: '12mb',
     },
   },
+  // Work around a Windows-only Next.js bug where fs.readlink() on a regular file
+  // throws EISDIR instead of EINVAL/ENOENT, crashing the build's trace plugin.
+  // Disabling output file tracing skips that plugin. The Linux builder (Vercel)
+  // keeps tracing on. Remove this once Next.js fixes the readlink error handling.
+  ...(process.platform === 'win32' ? { outputFileTracing: false } : {}),
   // Windows dev: webpack pack cache can corrupt routes (intermittent 404 on HMR).
   webpack: (config, { dev }) => {
     if (dev) {

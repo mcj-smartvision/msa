@@ -1,16 +1,24 @@
 /**
  * @file app/api/admin/telegram/status/route.ts
- * @purpose لیست اعضا و وضعیت اتصال تلگرام هر نفر
+ * @purpose لیست اعضا، وضعیت اتصال تلگرام و چک‌لیست سلامت راه‌اندازی
  * @safe-to-edit CAREFUL
  * @affects پنل ادمین تلگرام
  * @depends-on shared/lib/supabase/server, shared/lib/supabase/service, features/notifications/lib/access
  */
 
 import { NextResponse } from 'next/server'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/shared/lib/supabase/server'
 import { createServiceClient } from '@/shared/lib/supabase/service'
 import { getAdminUser } from '@/features/notifications/lib/access'
-import { telegramBotUsername, telegramConfigured, telegramWebhookSecret } from '@/features/notifications/lib/telegram'
+import {
+  getTelegramWebhookInfo,
+  telegramBotUsername,
+  telegramConfigured,
+  telegramToken,
+  telegramWebhookSecret,
+} from '@/features/notifications/lib/telegram'
+import { appBaseUrl } from '@/features/notifications/lib/templates'
 
 export interface AdminMemberRow {
   id: string
@@ -23,6 +31,76 @@ export interface AdminMemberRow {
   roles: string[]
 }
 
+export interface TelegramHealth {
+  env: {
+    telegramBotToken: boolean
+    telegramBotUsername: boolean
+    telegramWebhookSecret: boolean
+    appUrl: boolean
+    cronSecret: boolean
+  }
+  expectedWebhookUrl: string
+  tables: Array<{ name: string; exists: boolean }>
+  webhook: {
+    url: string
+    matchesExpected: boolean
+    pendingUpdateCount: number
+    lastErrorMessage: string | null
+    lastErrorDate: number | null
+    error: string | null
+  }
+}
+
+/** Tables and views that migration 119 and the panel need. */
+const REQUIRED_TABLES = [
+  'user_notification_connections',
+  'telegram_connect_codes',
+  'notification_rules',
+  'notification_outbox',
+  'app_settings',
+]
+
+async function tableExists(service: SupabaseClient, table: string): Promise<boolean> {
+  const { error } = await service.from(table).select('*', { count: 'exact', head: true })
+  if (error) {
+    // 42P01 = relation does not exist. Any other error still means the table answers.
+    return error.code !== '42P01' && !/does not exist/i.test(error.message)
+  }
+  return true
+}
+
+async function loadHealth(service: SupabaseClient): Promise<TelegramHealth> {
+  const expectedWebhookUrl = `${appBaseUrl()}/api/telegram/webhook`
+
+  const [tableResults, webhookResult] = await Promise.all([
+    Promise.all(REQUIRED_TABLES.map(async (name) => ({ name, exists: await tableExists(service, name) }))),
+    telegramToken() ? getTelegramWebhookInfo() : Promise.resolve(null),
+  ])
+
+  const live = webhookResult?.ok ? webhookResult.result : null
+  const url = live?.url ?? ''
+
+  return {
+    env: {
+      telegramBotToken: Boolean(telegramToken()),
+      telegramBotUsername: Boolean(telegramBotUsername()),
+      telegramWebhookSecret: Boolean(telegramWebhookSecret()),
+      appUrl: Boolean(process.env.NEXT_PUBLIC_APP_URL?.trim()),
+      cronSecret: Boolean(process.env.CRON_SECRET?.trim()),
+    },
+    expectedWebhookUrl,
+    tables: tableResults,
+    webhook: {
+      url,
+      matchesExpected: Boolean(url) && url.replace(/\/+$/, '') === expectedWebhookUrl.replace(/\/+$/, ''),
+      pendingUpdateCount: live?.pending_update_count ?? 0,
+      lastErrorMessage: live?.last_error_message ?? null,
+      lastErrorDate: live?.last_error_date ?? null,
+      error: webhookResult && !webhookResult.ok ? webhookResult.error : null,
+    },
+  }
+}
+
 export async function GET() {
   try {
     const supabase = createClient()
@@ -30,7 +108,7 @@ export async function GET() {
     if (!admin) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
 
     const service = createServiceClient()
-    const [profilesRes, connectionsRes, memberRowsRes] = await Promise.all([
+    const [profilesRes, connectionsRes, memberRowsRes, health] = await Promise.all([
       service
         .from('profiles')
         .select('id, full_name, email, contact_email, is_active')
@@ -46,6 +124,7 @@ export async function GET() {
         .select('user_id, positions')
         .eq('is_active', true)
         .limit(5000),
+      loadHealth(service),
     ])
 
     const { data: profiles } = profilesRes
@@ -100,6 +179,7 @@ export async function GET() {
     return NextResponse.json({
       members,
       warnings,
+      health,
       summary: {
         total: members.length,
         connected: members.filter((m) => m.connected).length,
@@ -113,6 +193,7 @@ export async function GET() {
     })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'load failed'
+    console.error('[admin/telegram/status]', error)
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }

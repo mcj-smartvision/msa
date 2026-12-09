@@ -99,6 +99,22 @@ export async function deleteTelegramWebhook(): Promise<TelegramResult> {
   return callTelegram('deleteWebhook', {})
 }
 
+/** Live webhook state from Telegram. Used by the admin health check. */
+export interface TelegramWebhookInfo {
+  url: string
+  pending_update_count: number
+  last_error_message?: string
+  last_error_date?: number
+  allowed_updates?: string[]
+  ip_address?: string
+}
+
+export async function getTelegramWebhookInfo(
+  options?: { timeoutMs?: number }
+): Promise<TelegramResult<TelegramWebhookInfo>> {
+  return callTelegram<TelegramWebhookInfo>('getWebhookInfo', {}, { timeoutMs: options?.timeoutMs ?? 6_000 })
+}
+
 /** Escape user text before sending with parse_mode=HTML. */
 export function escapeTelegramHtml(value: string): string {
   return String(value)
