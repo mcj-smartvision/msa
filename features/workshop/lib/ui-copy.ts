@@ -366,6 +366,7 @@ export const WORKSHOP_COPY = {
     dateSaveError: 'خطا در ذخیره تاریخ',
     floatDays: 'شناوری (روز)',
     locationPlaceholder: 'محل',
+    locationSaveFailed: 'ذخیره محل ناموفق بود',
     unitPriceSavedParent: 'قیمت واحد ذخیره شد — جمع سرشاخه بروزرسانی شد',
     weightPlaceholder: 'وزن',
     automatic: 'خودکار',

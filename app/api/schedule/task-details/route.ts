@@ -20,6 +20,7 @@ const TEXT_FIELDS = new Set([
   'constraint_type',
   'notes',
   'uom',
+  'location',
 ])
 const NUMBER_FIELDS = new Set([
   'baseline_cost',

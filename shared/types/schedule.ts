@@ -120,6 +120,8 @@ export interface ProjectTask {
   quantity?: number | null
   /** Unit of measure for commercial quantity (hotfix 90). */
   uom?: string | null
+  /** Execution location editable in the schedule table (migration 121). */
+  location?: string | null
   /** Display-only commercial qty for SEND preview (packages / synced leaves). */
   schedule_quantity?: number | null
   schedule_uom?: string | null

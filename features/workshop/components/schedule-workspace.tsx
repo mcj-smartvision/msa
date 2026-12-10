@@ -372,6 +372,8 @@ export function ScheduleWorkspace({ showBanner = true }: { showBanner?: boolean 
   const [commercialInputs, setCommercialInputs] = useState<
     Record<string, { quantity: string; unitPrice: string }>
   >({})
+  /** Controlled محل for schedule activities — saved on blur. */
+  const [locationInputs, setLocationInputs] = useState<Record<string, string>>({})
   const [contractors, setContractors] = useState<Array<{ id: string; name: string }>>([])
   const [savingExtraCell, setSavingExtraCell] = useState<string | null>(null)
   const [dailyProgressEntries, setDailyProgressEntries] = useState<DailyProgressEntry[]>([])
@@ -779,6 +781,7 @@ export function ScheduleWorkspace({ showBanner = true }: { showBanner?: boolean 
       applyContractorAssignments(loadedNodes)
       setNodes(loadedNodes)
       setCommercialInputs(seedCommercialInputs(loadedNodes))
+      setLocationInputs({})
       setDependencyLinkCount(Number(data.dependencyLinkCount) || 0)
       setTasksWithPredecessors(Number(data.tasksWithPredecessors) || 0)
       const serverReadOnly = Boolean(caps?.readOnly ?? data.capabilities?.readOnly)
@@ -1543,6 +1546,33 @@ export function ScheduleWorkspace({ showBanner = true }: { showBanner?: boolean 
       publishScheduleViewSync(projectId)
     } catch (error) {
       setMessage(error instanceof Error ? error.message : WORKSHOP_COPY.schedule.uomSaveFailed)
+    } finally {
+      setSavingExtraCell(null)
+    }
+  }
+
+  async function saveTaskLocation(task: ProjectTask, value: string) {
+    const cellKey = `${task.id}:location`
+    setSavingExtraCell(cellKey)
+    setMessage(null)
+    try {
+      const response = await fetch('/api/schedule/task-details', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectId,
+          taskId: task.id,
+          field: 'location',
+          value,
+        }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || WORKSHOP_COPY.schedule.locationSaveFailed)
+      replaceTaskInNodes(data.task as ProjectTask)
+      setLocationInputs((prev) => ({ ...prev, [task.id]: value }))
+      publishScheduleViewSync(projectId)
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : WORKSHOP_COPY.schedule.locationSaveFailed)
     } finally {
       setSavingExtraCell(null)
     }
@@ -2392,7 +2422,30 @@ export function ScheduleWorkspace({ showBanner = true }: { showBanner?: boolean 
                               </span>
                             )}
                           </td>
-                          <td className={`${SCHEDULE_CELL} text-slate-400 text-center`}>—</td>
+                          <td className={SCHEDULE_CELL}>
+                            {n.task && !readOnly ? (
+                              <input
+                                type="text"
+                                className="w-full rounded border border-slate-200 bg-white px-1 py-0.5 text-[10px] text-center"
+                                value={locationInputs[n.task.id] ?? n.task.location ?? ''}
+                                placeholder={WORKSHOP_COPY.schedule.locationPlaceholder}
+                                disabled={savingExtraCell === `${n.task.id}:location`}
+                                onClick={(event) => event.stopPropagation()}
+                                onChange={(event) => {
+                                  const id = n.task!.id
+                                  const next = event.target.value
+                                  setLocationInputs((prev) => ({ ...prev, [id]: next }))
+                                }}
+                                onBlur={(event) => {
+                                  const next = event.target.value.trim()
+                                  if (next === (n.task?.location ?? '')) return
+                                  void saveTaskLocation(n.task!, next)
+                                }}
+                              />
+                            ) : (
+                              <span className="text-slate-500">{n.task?.location ?? '—'}</span>
+                            )}
+                          </td>
                           <td className={`${SCHEDULE_CELL} text-center`}>
                             {n.task && !readOnly && !n.isSyntheticGroup && !isScheduleHeader(n, expandableIds) ? (
                               <div
