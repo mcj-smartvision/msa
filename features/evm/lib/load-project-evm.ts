@@ -270,6 +270,13 @@ export function buildActivities(
     })
   }
 
+  // Weight = contract value (quantity × unit price) share of the total, not the MSP schedule weight.
+  const totalContractValue = items.reduce((sum, item) => sum + Math.max(0, Number(item.contractValue) || 0), 0)
+  if (totalContractValue > 0) {
+    for (const item of items) {
+      item.weight = (Math.max(0, Number(item.contractValue) || 0) / totalContractValue) * 100
+    }
+  }
   const totalIssue = checkProjectWeightTotal(items.map((item) => item.weight))
   const weightIssues = totalIssue ? [...packageWeights.issues, totalIssue] : packageWeights.issues
 
