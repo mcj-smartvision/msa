@@ -32,7 +32,12 @@ import { buildAddMemberHref, resolveAdminProjectId } from '@/features/admin/lib/
 import { isAllProjectsScope } from '@/shared/lib/project/project-cookie'
 import type { AdminProject, ProjectMember } from '@/shared/types/admin'
 import { formatLoginDisplay } from '@/shared/lib/auth/login-identifier'
-import { getAdminMemberMessages } from '@/shared/lib/i18n/admin-member'
+import {
+  getAdminMemberMessages,
+  translateAuditAction,
+  translateAuditEntity,
+} from '@/shared/lib/i18n/admin-member'
+import { getPositionLabel } from '@/shared/lib/i18n/position-labels'
 import { useLocale } from '@/shared/components/i18n/locale-provider'
 import { Activity, KeyRound, Pencil, ShieldAlert, UserCheck, Users } from 'lucide-react'
 
@@ -385,7 +390,7 @@ export function AdminMembersPage() {
                         <div className="flex flex-wrap gap-1">
                           {(member.positions ?? []).map((pos) => (
                             <Badge key={pos.id} variant="outline" className="text-xs font-normal">
-                              {pos.title}
+                              {getPositionLabel(pos, 'fa')}
                             </Badge>
                           ))}
                         </div>
@@ -402,7 +407,7 @@ export function AdminMembersPage() {
                           {member.admin_visible_password || '—'}
                         </code>
                         {member.password_changed_by_member ? (
-                          <span className="ms-1 text-[10px] text-amber-700">(تغییر یافته)</span>
+                          <span className="ms-1 text-[10px] text-amber-700">(تغییر کرده)</span>
                         ) : null}
                       </td>
                       <td className="px-4 py-3.5">
@@ -468,7 +473,10 @@ export function AdminMembersPage() {
                     <ul className="space-y-1 max-h-64 overflow-auto text-xs">
                       {activityData.entries.map((e) => (
                         <li key={e.id} className="flex justify-between gap-2 border-b py-1">
-                          <span>{e.action} {e.entityType ? `(${e.entityType})` : ''}</span>
+                          <span>
+                            {translateAuditAction(e.action)}
+                            {e.entityType ? ` (${translateAuditEntity(e.entityType)})` : ''}
+                          </span>
                           <span className="text-muted-foreground">{new Date(e.createdAt).toLocaleString('fa-IR')}</span>
                         </li>
                       ))}

@@ -269,3 +269,33 @@ export const ADMIN_MEMBER: Record<'en' | 'fa' | 'fr' | 'de', AdminMemberMessages
 export function getAdminMemberMessages(locale?: string): AdminMemberMessages {
   return ADMIN_MEMBER.fa
 }
+
+/** Persian labels for audit-log actions shown in member activity. */
+const AUDIT_ACTION_FA: Record<string, string> = {
+  'user.login': 'ورود به سامانه',
+  'password.changed': 'تغییر رمز عبور',
+  'password.reset': 'بازنشانی رمز عبور',
+  'project.created': 'ساخت پروژه',
+  'project.updated': 'ویرایش پروژه',
+  'member.created': 'افزودن عضو',
+  'member.updated': 'ویرایش عضو',
+  'member.deleted': 'حذف عضو',
+  'avatar.updated': 'تغییر عکس پرسنلی',
+}
+
+/** Persian labels for audit-log entity types. */
+const AUDIT_ENTITY_FA: Record<string, string> = {
+  project: 'پروژه',
+  project_member: 'عضو پروژه',
+  profile: 'پروفایل',
+  user: 'کاربر',
+}
+
+export function translateAuditAction(action: string): string {
+  return AUDIT_ACTION_FA[action] ?? action
+}
+
+export function translateAuditEntity(entityType: string | null): string {
+  if (!entityType) return ''
+  return AUDIT_ENTITY_FA[entityType] ?? entityType
+}
