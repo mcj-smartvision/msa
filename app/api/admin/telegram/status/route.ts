@@ -19,6 +19,7 @@ import {
   telegramWebhookSecret,
 } from '@/features/notifications/lib/telegram'
 import { appBaseUrl } from '@/features/notifications/lib/templates'
+import { getPositionLabel } from '@/shared/lib/i18n/position-labels'
 
 export interface AdminMemberRow {
   id: string
@@ -29,6 +30,15 @@ export interface AdminMemberRow {
   enabled: boolean
   connectedAt: string | null
   roles: string[]
+  projects: string[]
+}
+
+interface PositionInView {
+  key?: string | null
+  title?: string | null
+  name_fa?: string | null
+  name_en?: string | null
+  name_de?: string | null
 }
 
 export interface TelegramHealth {
@@ -129,14 +139,17 @@ async function loadHealth(service: SupabaseClient): Promise<TelegramHealth> {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const supabase = createClient()
     const admin = await getAdminUser(supabase)
     if (!admin) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
 
+    // Optional project scope: the header project switcher sends its id here.
+    const projectId = new URL(request.url).searchParams.get('projectId')?.trim() || null
+
     const service = createServiceClient()
-    const [profilesRes, connectionsRes, memberRowsRes, health] = await Promise.all([
+    const [profilesRes, connectionsRes, memberRowsRes, projectsRes, health] = await Promise.all([
       service
         .from('profiles')
         .select('id, full_name, email, contact_email, is_active')
@@ -149,9 +162,10 @@ export async function GET() {
         .eq('channel', 'telegram'),
       service
         .from('v_project_members_with_positions')
-        .select('user_id, positions')
+        .select('user_id, project_id, positions')
         .eq('is_active', true)
         .limit(5000),
+      service.from('projects').select('id, name'),
       loadHealth(service),
     ])
 
@@ -178,31 +192,70 @@ export async function GET() {
       })
     }
 
-    const rolesByUser = new Map<string, Set<string>>()
+    const projectNameById = new Map(
+      (projectsRes.data ?? []).map((row) => [String((row as { id: string }).id), String((row as { name: string }).name)])
+    )
+
+    // One entry per project the user belongs to, with Persian role labels.
+    type Membership = { projectId: string; projectName: string; roles: string[] }
+    const membershipsByUser = new Map<string, Membership[]>()
     for (const row of memberRows ?? []) {
-      const r = row as { user_id: string; positions?: Array<{ title?: string } | string> | null }
-      const set = rolesByUser.get(String(r.user_id)) ?? new Set<string>()
-      for (const p of r.positions ?? []) {
-        const title = typeof p === 'string' ? p : p.title
-        if (title) set.add(title)
+      const r = row as {
+        user_id: string
+        project_id: string
+        positions?: Array<PositionInView | string> | null
       }
-      rolesByUser.set(String(r.user_id), set)
+      const roles: string[] = []
+      for (const position of r.positions ?? []) {
+        if (typeof position === 'string') {
+          roles.push(position)
+          continue
+        }
+        const key = position.key ?? ''
+        roles.push(
+          getPositionLabel(
+            { key, title: position.title ?? key, name_fa: position.name_fa, name_en: position.name_en, name_de: position.name_de },
+            'fa'
+          )
+        )
+      }
+      const list = membershipsByUser.get(String(r.user_id)) ?? []
+      const projectName = projectNameById.get(String(r.project_id)) ?? ''
+      const existing = list.find((entry) => entry.projectId === String(r.project_id))
+      if (existing) {
+        for (const role of roles) if (!existing.roles.includes(role)) existing.roles.push(role)
+      } else {
+        list.push({ projectId: String(r.project_id), projectName, roles })
+      }
+      membershipsByUser.set(String(r.user_id), list)
     }
 
-    const members: AdminMemberRow[] = (profiles ?? []).map((raw) => {
-      const p = raw as { id: string; full_name: string | null; email: string | null; contact_email: string | null }
-      const connection = connectionByUser.get(String(p.id))
-      return {
-        id: String(p.id),
-        name: p.full_name?.trim() || p.email?.split('@')[0] || 'عضو',
-        email: p.email,
-        contactEmail: p.contact_email,
-        connected: Boolean(connection?.chatId),
-        enabled: connection?.enabled ?? false,
-        connectedAt: connection?.connectedAt ?? null,
-        roles: [...(rolesByUser.get(String(p.id)) ?? [])],
-      }
-    })
+    const members: AdminMemberRow[] = (profiles ?? [])
+      // With a project selected, keep only people who work in that project.
+      .filter((raw) => {
+        if (!projectId) return true
+        const list = membershipsByUser.get(String((raw as { id: string }).id)) ?? []
+        return list.some((entry) => entry.projectId === projectId)
+      })
+      .map((raw) => {
+        const p = raw as { id: string; full_name: string | null; email: string | null; contact_email: string | null }
+        const connection = connectionByUser.get(String(p.id))
+        const allMemberships = membershipsByUser.get(String(p.id)) ?? []
+        const memberships = projectId
+          ? allMemberships.filter((entry) => entry.projectId === projectId)
+          : allMemberships
+        return {
+          id: String(p.id),
+          name: p.full_name?.trim() || p.email?.split('@')[0] || 'عضو',
+          email: p.email,
+          contactEmail: p.contact_email,
+          connected: Boolean(connection?.chatId),
+          enabled: connection?.enabled ?? false,
+          connectedAt: connection?.connectedAt ?? null,
+          roles: [...new Set(memberships.flatMap((entry) => entry.roles))],
+          projects: [...new Set(memberships.map((entry) => entry.projectName).filter(Boolean))],
+        }
+      })
 
     return NextResponse.json({
       members,
@@ -213,6 +266,7 @@ export async function GET() {
         connected: members.filter((m) => m.connected).length,
         disconnected: members.filter((m) => !m.connected).length,
       },
+      projectId,
       telegram: {
         configured: telegramConfigured(),
         botUsername: telegramBotUsername(),

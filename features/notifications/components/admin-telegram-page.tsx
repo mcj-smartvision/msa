@@ -23,6 +23,8 @@ import {
   X,
 } from 'lucide-react'
 import { PageHeader, LoadingBlock, ErrorBlock } from '@/features/admin/components/shared'
+import { useControlCenterDetailsOptional } from '@/features/admin/components/control-center-details-context'
+import { ALL_PROJECTS_SCOPE } from '@/shared/lib/project/project-cookie'
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/card'
 import { Button } from '@/shared/components/ui/button'
 import { Badge } from '@/shared/components/ui/badge'
@@ -36,6 +38,7 @@ interface MemberRow {
   enabled: boolean
   connectedAt: string | null
   roles: string[]
+  projects: string[]
 }
 
 interface Health {
@@ -75,6 +78,8 @@ type InviteCounts = {
 }
 
 export function AdminTelegramPage() {
+  const adminCtx = useControlCenterDetailsOptional()
+  const scopeProjectId = adminCtx?.scope && adminCtx.scope !== ALL_PROJECTS_SCOPE ? adminCtx.scope : null
   const [data, setData] = useState<StatusResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -89,8 +94,11 @@ export function AdminTelegramPage() {
     try {
       setLoading(true)
       setError(null)
+      const statusUrl = scopeProjectId
+        ? `/api/admin/telegram/status?projectId=${encodeURIComponent(scopeProjectId)}`
+        : '/api/admin/telegram/status'
       const [statusRes, settingsRes] = await Promise.all([
-        fetch('/api/admin/telegram/status', { cache: 'no-store' }),
+        fetch(statusUrl, { cache: 'no-store' }),
         fetch('/api/admin/notification-settings', { cache: 'no-store' }),
       ])
       const statusJson = await statusRes.json()
@@ -105,7 +113,7 @@ export function AdminTelegramPage() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [scopeProjectId])
 
   useEffect(() => {
     void load()
@@ -281,7 +289,7 @@ export function AdminTelegramPage() {
           <div className="grid gap-3 sm:grid-cols-3">
             <InfoRow label="ربات" value={data.telegram.botUsername ? `@${data.telegram.botUsername}` : '—'} />
             <InfoRow label="پیکربندی" value={data.telegram.configured ? 'آماده' : 'ناقص'} />
-            <InfoRow label="Webhook secret" value={data.telegram.webhookSecretSet ? 'تنظیم شده' : 'تنظیم نشده'} />
+            <InfoRow label="کلید امنیتی webhook" value={data.telegram.webhookSecretSet ? 'تنظیم شده' : 'تنظیم نشده'} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" onClick={registerWebhook} disabled={Boolean(busy)}>
@@ -311,6 +319,7 @@ export function AdminTelegramPage() {
               <thead>
                 <tr className="border-b bg-muted/30">
                   <th className="px-4 py-3 text-start font-medium text-muted-foreground">نام</th>
+                  <th className="px-4 py-3 text-start font-medium text-muted-foreground">پروژه</th>
                   <th className="px-4 py-3 text-start font-medium text-muted-foreground">سمت</th>
                   <th className="px-4 py-3 text-start font-medium text-muted-foreground">ایمیل</th>
                   <th className="px-4 py-3 text-start font-medium text-muted-foreground">وضعیت</th>
@@ -321,6 +330,9 @@ export function AdminTelegramPage() {
                 {data.members.map((member) => (
                   <tr key={member.id} className="border-b last:border-0 hover:bg-muted/20">
                     <td className="px-4 py-3 font-medium">{member.name}</td>
+                    <td className="px-4 py-3 text-xs text-slate-600">
+                      {member.projects.length ? member.projects.join('، ') : '—'}
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-1">
                         {member.roles.length ? (
