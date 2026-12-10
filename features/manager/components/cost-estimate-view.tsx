@@ -85,7 +85,7 @@ function levelMeta(level: EstimateAlertLevel) {
 }
 
 function toman(value: number | null | undefined): string {
-  return value == null || !Number.isFinite(value) ? '—' : faNumber(Math.round(value))
+  return value == null || !Number.isFinite(value) ? '—' : `${faNumber(Math.round(value))} تومان`
 }
 
 /* ------------------------------------------------------------------ Data */
@@ -599,7 +599,7 @@ function SettingsSection({
         {preview ? (
           <div className="space-y-1.5">
             <p className="text-xs font-semibold text-slate-700">
-              {ESTIMATE_COPY.preview(toman(preview.bac.bacTotal), data.currency)}
+              {ESTIMATE_COPY.preview(toman(preview.bac.bacTotal))}
             </p>
             <TargetsPanel targets={preview.targets} bacTotal={preview.bac.bacTotal} contractValue={preview.contractValue} currency={data.currency} />
           </div>
@@ -984,7 +984,7 @@ function ActualSection({ data }: { data: CostEstimateOverview }) {
               .filter((e) => e.count > 0)
               .map((e) => (
                 <li key={e.label}>
-                  {ESTIMATE_COPY.excludedRow(e.label, faNumber(e.count), toman(e.amount), data.currency, e.reason)}
+                  {ESTIMATE_COPY.excludedRow(e.label, faNumber(e.count), toman(e.amount), e.reason)}
                 </li>
               ))}
           </ul>

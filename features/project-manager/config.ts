@@ -149,7 +149,7 @@ const PM_SUBCONTRACTORS_FA = {
   contact: 'نماینده',
   phone: 'تلفن',
   contractNo: 'شماره قرارداد',
-  contractValue: 'مبلغ قرارداد (ریال)',
+  contractValue: 'مبلغ قرارداد (تومان)',
   start: 'شروع قرارداد',
   end: 'پایان قرارداد',
   scope: 'محدوده کار / کلیات',

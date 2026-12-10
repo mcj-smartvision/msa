@@ -41,7 +41,7 @@ const FA = {
   documentNo: 'شماره سند',
   invoiceNo: 'شماره فاکتور',
   date: 'تاریخ',
-  amount: 'مبلغ (ریال)',
+  amount: 'مبلغ (تومان)',
   description: 'شرح',
   actions: 'عملیات',
   empty: 'سند هزینه‌ای یافت نشد.',

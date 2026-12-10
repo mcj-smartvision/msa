@@ -647,7 +647,7 @@ const ESTIMATE_FA = {
   riskAmount: 'مبلغ ثابت',
   riskPlaceholder: '0 تا 100',
   notes: 'یادداشت',
-  preview: (n: string, currency: string) => `پیش‌نمایش با مقادیر فرم — BAC کل ${n} ${currency}`,
+  preview: (n: string) => `پیش‌نمایش با مقادیر فرم — BAC کل ${n}`,
   saveDraft: 'ذخیره (بدون تأیید)',
   saveApprove: 'ذخیره و تأیید برآورد',
   ack: 'هشدارهای بالا را دیدم و برآورد را با همین داده تأیید می‌کنم',
@@ -729,8 +729,8 @@ const ESTIMATE_FA = {
   actualHint: 'همان مدل تب «هزینه تا این لحظه» حسابداری. هر خرید فقط یک بار شمرده می‌شود.',
   acToDate: 'AC تا امروز',
   excludedRef: 'فقط برای مرجع (در AC جمع نمی‌شود)',
-  excludedRow: (label: string, count: string, amount: string, currency: string, reason: string) =>
-    `${label}: ${count} مورد، ${amount} ${currency} — ${reason}`,
+  excludedRow: (label: string, count: string, amount: string, reason: string) =>
+    `${label}: ${count} مورد، ${amount} — ${reason}`,
   noProject: 'پروژه‌ای انتخاب نشده است',
   retry: 'تلاش دوباره',
   updating: 'در حال به‌روزرسانی…',
