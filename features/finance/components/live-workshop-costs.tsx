@@ -232,10 +232,16 @@ export function LiveWorkshopCosts({
           const ev = today?.earned ?? null
           const ac = merged.total
           const cv = ev != null ? ev - ac : null
-          if (!(bac > 0)) return null
+          if (curve.length === 0) return null
           return (
-            <p className="mt-2 text-[11px] leading-5 text-slate-200/90 tabular-nums" dir="ltr">
-              BAC = {toman(bac, fa)} · PV = BAC × Planned% = {pv != null ? toman(pv, fa) : '—'} · EV = BAC × Actual% = {ev != null ? toman(ev, fa) : '—'} · CV = EV − AC = {cv != null ? toman(cv, fa) : '—'}
+            <p className="mt-3 rounded-xl bg-white/10 px-3 py-2 text-[12px] leading-6 text-white tabular-nums ring-1 ring-white/15" dir="ltr">
+              {bac > 0 ? (
+                <>
+                  BAC = {toman(bac, fa)} · PV = BAC × Planned% = {pv != null ? toman(pv, fa) : '—'} · EV = BAC × Actual% = {ev != null ? toman(ev, fa) : '—'} · CV = EV − AC = {cv != null ? toman(cv, fa) : '—'}
+                </>
+              ) : (
+                <>BAC ثبت نشده — برای نمایش فرمول‌ها، BAC را در صفحهٔ برآورد وارد کنید. AC = {toman(ac, fa)}</>
+              )}
             </p>
           )
         })()}
