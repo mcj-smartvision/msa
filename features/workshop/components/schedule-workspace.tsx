@@ -138,7 +138,7 @@ const SCHEDULE_COL_WIDTHS = [
   '72px',
   '72px',
 ] as const
-// WBS, نام, پیش‌نیاز, تاریخ, شناوری, محل, مقدار, واحد, کارکرد, قیمت واحد, وزن, وضعیت
+// WBS, نام, پیش‌نیاز, تاریخ, شناوری, محل, مقدار, واحد, قیمت واحد, کارکرد, وزن, وضعیت
 
 const SCHEDULE_COL_COUNT = SCHEDULE_COL_WIDTHS.length
 const SCHEDULE_BASE_WIDTH = 1258
@@ -302,6 +302,23 @@ function parseCommercialNumber(raw: string | undefined): number | null {
   if (trimmed === '') return null
   const value = Number(trimmed)
   return Number.isFinite(value) ? value : null
+}
+
+/** Price display: thousands separator every three digits (1,250,000). */
+function formatPrice(value: number): string {
+  const safe = Number.isFinite(value) ? Math.round(value) : 0
+  return safe.toLocaleString('en-US')
+}
+
+/** Same grouping for input text while the user types; commas are stripped first. */
+function formatPriceDigits(raw: string): string {
+  const digits = raw.replace(/[^\d]/g, '')
+  return digits === '' ? '' : Number(digits).toLocaleString('en-US')
+}
+
+function parsePriceDigits(raw: string): number {
+  const digits = raw.replace(/[^\d]/g, '')
+  return digits === '' ? 0 : Number(digits)
 }
 
 export function ScheduleWorkspace({ showBanner = true }: { showBanner?: boolean }) {
@@ -2112,14 +2129,14 @@ export function ScheduleWorkspace({ showBanner = true }: { showBanner?: boolean 
                   <th className={SCHEDULE_HEAD} style={{ width: SCHEDULE_COL_WIDTHS[5] }}>{WORKSHOP_COPY.schedule.colLocation}</th>
                   <th className={SCHEDULE_HEAD} style={{ width: SCHEDULE_COL_WIDTHS[6] }}>{WORKSHOP_COPY.schedule.colQty}</th>
                   <th className={SCHEDULE_HEAD} style={{ width: SCHEDULE_COL_WIDTHS[7] }}>{WORKSHOP_COPY.schedule.colUom}</th>
+                  <th className={SCHEDULE_HEAD} style={{ width: SCHEDULE_COL_WIDTHS[8] }}>{WORKSHOP_COPY.schedule.colUnitPrice}</th>
                   <th
                     className={`${SCHEDULE_HEAD} relative`}
-                    style={{ width: SCHEDULE_COL_WIDTHS[8] }}
+                    style={{ width: SCHEDULE_COL_WIDTHS[9] }}
                     title={TOTAL_PRICE_HELP}
                   >
                     {WORKSHOP_COPY.schedule.colWork}
                   </th>
-                  <th className={SCHEDULE_HEAD} style={{ width: SCHEDULE_COL_WIDTHS[9] }}>{WORKSHOP_COPY.schedule.colUnitPrice}</th>
                   <th className={SCHEDULE_HEAD} style={{ width: SCHEDULE_COL_WIDTHS[10] }}>{WORKSHOP_COPY.schedule.colWeight}</th>
                   <th className={SCHEDULE_HEAD} style={{ width: SCHEDULE_COL_WIDTHS[11] }}>{WORKSHOP_COPY.schedule.colStatus}</th>
                   {visibleExtraTaskFields.map((field) => (
@@ -2459,45 +2476,25 @@ export function ScheduleWorkspace({ showBanner = true }: { showBanner?: boolean 
                               if (!n.taskId || isScheduleHeader(n, expandableIds)) {
                                 return <span className="tabular-nums text-slate-400">—</span>
                               }
-                              const shown = displayTotalPrice(
-                                n.taskId,
-                                n.task?.quantity ?? n.task?.schedule_quantity ?? null,
-                                n.task?.unit_price
-                              )
-                              return (
-                                <span
-                                  className="inline-flex w-full items-center justify-center rounded border border-slate-200 bg-slate-50 px-1 py-0.5 text-[10px] tabular-nums text-slate-800"
-                                  title={shown.help}
-                                >
-                                  {shown.value}
-                                </span>
-                              )
-                            })()}
-                          </td>
-                          <td className={SCHEDULE_CELL}>
-                            {(() => {
-                              if (!n.taskId || isScheduleHeader(n, expandableIds)) {
-                                return <span className="tabular-nums text-slate-400">—</span>
-                              }
                               const shown = displayUnitPrice(n.taskId, n.task?.unit_price)
                               if (n.task && !readOnly && !n.isSyntheticGroup) {
                                 return (
                                   <input
-                                    type="number"
-                                    min={0}
-                                    step="1"
+                                    type="text"
+                                    inputMode="numeric"
+                                    dir="ltr"
                                     className="w-full rounded border border-slate-200 bg-white px-1 py-0.5 text-center text-[10px] tabular-nums"
-                                    value={
+                                    value={formatPriceDigits(
                                       commercialInputs[n.task.id]?.unitPrice ??
-                                      String(shown.value)
-                                    }
+                                        String(shown.value)
+                                    )}
                                     disabled={savingExtraCell === `${n.task.id}:unit_price`}
                                     onClick={(event) => event.stopPropagation()}
                                     onChange={(event) => {
                                       setCommercialField(
                                         n.task!.id,
                                         'unitPrice',
-                                        event.target.value,
+                                        event.target.value.replace(/[^\d]/g, ''),
                                         {
                                           quantity:
                                             n.task?.quantity != null &&
@@ -2508,7 +2505,7 @@ export function ScheduleWorkspace({ showBanner = true }: { showBanner?: boolean 
                                       )
                                     }}
                                     onBlur={(event) => {
-                                      const value = Number(event.target.value)
+                                      const value = parsePriceDigits(event.target.value)
                                       if (
                                         Number.isFinite(value) &&
                                         value >= 0 &&
@@ -2521,7 +2518,27 @@ export function ScheduleWorkspace({ showBanner = true }: { showBanner?: boolean 
                                 )
                               }
                               return (
-                                <span className="tabular-nums">{shown.value}</span>
+                                <span className="tabular-nums">{formatPrice(shown.value)}</span>
+                              )
+                            })()}
+                          </td>
+                          <td className={SCHEDULE_CELL}>
+                            {(() => {
+                              if (!n.taskId || isScheduleHeader(n, expandableIds)) {
+                                return <span className="tabular-nums text-slate-400">—</span>
+                              }
+                              const shown = displayTotalPrice(
+                                n.taskId,
+                                n.task?.quantity ?? n.task?.schedule_quantity ?? null,
+                                n.task?.unit_price
+                              )
+                              return (
+                                <span
+                                  className="inline-flex w-full items-center justify-center rounded border border-slate-200 bg-slate-50 px-1 py-0.5 text-[10px] tabular-nums text-slate-800"
+                                  title={shown.help}
+                                >
+                                  {formatPrice(shown.value)}
+                                </span>
                               )
                             })()}
                           </td>
@@ -3226,27 +3243,6 @@ export function ScheduleWorkspace({ showBanner = true }: { showBanner?: boolean 
                           )}
                         </td>
                         <td className={SCHEDULE_CELL}>
-                          {p.children.length > 0 ? (
-                            <span className="text-slate-400">—</span>
-                          ) : (
-                            (() => {
-                              const qty = isRowEditing ? Number(e.quantity) : p.quantity
-                              const unitPrice = isRowEditing
-                                ? Number(e.unitPrice)
-                                : p.unitPrice
-                              const shown = displayTotalPrice(p.id, qty, unitPrice)
-                              return (
-                                <span
-                                  className="inline-flex w-full items-center justify-center rounded border border-slate-200 bg-slate-50 px-1 py-0.5 text-xs tabular-nums text-slate-800"
-                                  title={shown.help}
-                                >
-                                  {shown.value}
-                                </span>
-                              )
-                            })()
-                          )}
-                        </td>
-                        <td className={SCHEDULE_CELL}>
                           {(() => {
                             if (p.children.length > 0) {
                               return <span className="text-slate-400">—</span>
@@ -3255,32 +3251,33 @@ export function ScheduleWorkspace({ showBanner = true }: { showBanner?: boolean 
                             if (canEditPermission) {
                               return (
                                 <input
-                                  type="number"
-                                  min={0}
-                                  step="1"
+                                  type="text"
+                                  inputMode="numeric"
+                                  dir="ltr"
                                   className="w-full rounded border border-slate-200 bg-white px-1 py-0.5 text-center text-xs tabular-nums"
-                                  value={
+                                  value={formatPriceDigits(
                                     commercialInputs[p.id]?.unitPrice ??
-                                    (isRowEditing ? e.unitPrice : String(p.unitPrice))
-                                  }
+                                      (isRowEditing ? e.unitPrice : String(p.unitPrice))
+                                  )}
                                   disabled={
                                     readOnly ||
                                     savingExtraCell === `pkg:${p.id}:unit_price`
                                   }
                                   onClick={(event) => event.stopPropagation()}
                                   onChange={(event) => {
-                                    setCommercialField(p.id, 'unitPrice', event.target.value, {
+                                    const digits = event.target.value.replace(/[^\d]/g, '')
+                                    setCommercialField(p.id, 'unitPrice', digits, {
                                       quantity: String(p.quantity),
                                     })
                                     if (isRowEditing) {
                                       setEditField(p.id, p, {
-                                        unitPrice: event.target.value,
+                                        unitPrice: digits,
                                       })
                                     }
                                   }}
                                   onBlur={(event) => {
                                     if (isRowEditing) return
-                                    const value = Number(event.target.value)
+                                    const value = parsePriceDigits(event.target.value)
                                     if (
                                       !Number.isFinite(value) ||
                                       value < 0 ||
@@ -3326,8 +3323,29 @@ export function ScheduleWorkspace({ showBanner = true }: { showBanner?: boolean 
                                 />
                               )
                             }
-                            return <span className="tabular-nums">{shown.value}</span>
+                            return <span className="tabular-nums">{formatPrice(shown.value)}</span>
                           })()}
+                        </td>
+                        <td className={SCHEDULE_CELL}>
+                          {p.children.length > 0 ? (
+                            <span className="text-slate-400">—</span>
+                          ) : (
+                            (() => {
+                              const qty = isRowEditing ? Number(e.quantity) : p.quantity
+                              const unitPrice = isRowEditing
+                                ? Number(e.unitPrice)
+                                : p.unitPrice
+                              const shown = displayTotalPrice(p.id, qty, unitPrice)
+                              return (
+                                <span
+                                  className="inline-flex w-full items-center justify-center rounded border border-slate-200 bg-slate-50 px-1 py-0.5 text-xs tabular-nums text-slate-800"
+                                  title={shown.help}
+                                >
+                                  {formatPrice(shown.value)}
+                                </span>
+                              )
+                            })()
+                          )}
                         </td>
                         <td className={SCHEDULE_CELL}>
                           {isRowEditing ? (
@@ -3688,26 +3706,30 @@ function InlineCreateRow({
         />
       </td>
       <td className={SCHEDULE_CELL}>
+        <input
+          type="text"
+          inputMode="numeric"
+          dir="ltr"
+          className="w-full rounded border border-sky-200 bg-white px-1 py-0.5 text-center text-xs tabular-nums"
+          placeholder={WORKSHOP_COPY.schedule.unitPricePlaceholder}
+          value={formatPriceDigits(draft.unitPrice)}
+          onChange={(event) =>
+            setDraft({ ...draft, unitPrice: event.target.value.replace(/[^\d]/g, '') })
+          }
+        />
+      </td>
+      <td className={SCHEDULE_CELL}>
         <span
           className="inline-flex w-full items-center justify-center rounded border border-slate-200 bg-slate-50 px-1 py-0.5 text-xs tabular-nums text-slate-700"
           title={TOTAL_PRICE_HELP}
         >
-          {quantityTimesUnitPrice(
-            draft.quantity === '' ? null : Number(draft.quantity),
-            draft.unitPrice === '' ? null : Number(draft.unitPrice)
+          {formatPrice(
+            quantityTimesUnitPrice(
+              draft.quantity === '' ? null : Number(draft.quantity),
+              draft.unitPrice === '' ? null : Number(draft.unitPrice)
+            )
           )}
         </span>
-      </td>
-      <td className={SCHEDULE_CELL}>
-        <input
-          type="number"
-          min={0}
-          step="1"
-          className="w-full rounded border border-sky-200 bg-white px-1 py-0.5 text-center text-xs"
-          placeholder={WORKSHOP_COPY.schedule.unitPricePlaceholder}
-          value={draft.unitPrice}
-          onChange={(event) => setDraft({ ...draft, unitPrice: event.target.value })}
-        />
       </td>
       <td className={SCHEDULE_CELL}>
         <input
