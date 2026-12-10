@@ -224,6 +224,21 @@ export function LiveWorkshopCosts({
           />
         </div>
         <p className="mt-3 text-4xl font-bold tabular-nums tracking-tight">{toman(merged.total, fa)}</p>
+        {(() => {
+          const curve = merged.curve ?? []
+          const bac = Math.max(0, ...curve.map((p) => p.planned ?? 0))
+          const today = curve.find((p) => p.isToday) ?? null
+          const pv = today?.planned ?? null
+          const ev = today?.earned ?? null
+          const ac = merged.total
+          const cv = ev != null ? ev - ac : null
+          if (!(bac > 0)) return null
+          return (
+            <p className="mt-2 text-[11px] leading-5 text-slate-200/90 tabular-nums" dir="ltr">
+              BAC = {toman(bac, fa)} · PV = BAC × Planned% = {pv != null ? toman(pv, fa) : '—'} · EV = BAC × Actual% = {ev != null ? toman(ev, fa) : '—'} · CV = EV − AC = {cv != null ? toman(cv, fa) : '—'}
+            </p>
+          )
+        })()}
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="group rounded-2xl bg-white/10 p-3">
             <div className="flex items-start justify-between gap-1">
