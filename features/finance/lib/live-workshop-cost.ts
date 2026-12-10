@@ -132,7 +132,11 @@ function currentMonthTitle(todayIso: string): string {
   return `${names[jm - 1] ?? ''} ${jy}`.trim()
 }
 
-/** Closed months in full; open month = last closed month × elapsed/days. */
+/** Closed months in full; open month = last closed month x elapsed/days.
+ * Overhead rule (phase 2): a month with a recorded amount is counted in full (exact), never estimated.
+ * A closed month without a recorded amount is estimated from the last recorded month before it.
+ * The current month without a recorded amount is estimated pro rata from the last closed month.
+ */
 export function accrueOverheadAsOf(
   months: OverheadMonthAmount[],
   asOfIso: string,
@@ -145,18 +149,45 @@ export function accrueOverheadAsOf(
   const currentEnd = jalaliMonthEndIso(today)
   if (!currentStart || !currentEnd) return { exact: 0, estimated: 0 }
 
-  const exact = months.reduce((sum, month) => {
-    if (!month.endIso || month.endIso >= currentStart) return sum
-    return asOf >= month.endIso ? sum + month.amountToman : sum
-  }, 0)
+  const sorted = months
+    .filter((m) => m.endIso)
+    .slice()
+    .sort((a, b) => a.endIso.localeCompare(b.endIso))
 
-  if (asOf < currentStart) return { exact: roundMoney(exact), estimated: 0 }
+  let exact = 0
+  let estimated = 0
 
-  // The current month has no recorded amount yet, so estimate it pro rata from the last closed month.
-  const elapsed = inclusiveDayCount(currentStart, asOf < today ? asOf : today)
-  const length = inclusiveDayCount(currentStart, currentEnd)
-  const fraction = length > 0 ? Math.min(1, elapsed / length) : 0
-  const estimated = lastClosedOverheadAmount(months, today) * fraction
+  for (let i = 0; i < sorted.length; i += 1) {
+    const month = sorted[i]!
+    if (month.endIso >= currentStart) continue
+    if (asOf < month.endIso) continue
+    if (month.amountToman > 0) {
+      exact += month.amountToman
+    } else {
+      let basis = 0
+      for (let j = i - 1; j >= 0; j -= 1) {
+        if (sorted[j]!.amountToman > 0) {
+          basis = sorted[j]!.amountToman
+          break
+        }
+      }
+      estimated += basis
+    }
+  }
+
+  if (asOf >= currentStart) {
+    const currentMonth = sorted.find((m) => m.startIso === currentStart || (m.startIso >= currentStart && m.startIso <= currentEnd))
+    if (currentMonth && currentMonth.amountToman > 0) {
+      exact += currentMonth.amountToman
+    } else {
+      const elapsed = inclusiveDayCount(currentStart, asOf < today ? asOf : today)
+      const length = inclusiveDayCount(currentStart, currentEnd)
+      const fraction = length > 0 ? Math.min(1, elapsed / length) : 0
+      const basis = lastClosedOverheadAmount(months, today)
+      estimated += basis * fraction
+    }
+  }
+
   return { exact: roundMoney(exact), estimated: roundMoney(estimated) }
 }
 

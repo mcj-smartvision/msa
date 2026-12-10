@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
     await assertProjectAccess(supabase, user.id, projectId)
     const todayIso = todayTehranIso()
 
-    const { evm, leafActivities, activities, purchases, overheadMonths, months } = await loadLiveCostInputs(
+    const { evm, leafActivities, activities, purchases, overheadMonths, months, estimateBac } = await loadLiveCostInputs(
       supabase,
       projectId,
       todayIso
@@ -45,6 +45,26 @@ export async function GET(request: NextRequest) {
     })
     const items = buildItemCosts({ overheadMonths: months, activities, purchases, todayIso })
     const curve = buildCostCurve({ overheadMonths: months, activities, purchases: datedPurchases, todayIso })
+    const activityBac = activities.reduce((s, a) => s + Math.max(0, Number(a.budget) || 0), 0)
+    const effectiveBac = estimateBac && estimateBac > 0 ? estimateBac : activityBac
+    if (effectiveBac > 0 && activityBac > 0 && effectiveBac !== activityBac) {
+      const factor = effectiveBac / activityBac
+      for (const p of curve) {
+        if (p.planned != null) p.planned = Math.round(p.planned * factor * 100) / 100
+        if (p.earned != null) p.earned = Math.round(p.earned * factor * 100) / 100
+      }
+    }
+
+    // AC excludes materials on site: employer purchases count only the consumed part.
+    const roundMoney = (v: number) => Math.round(v * 100) / 100
+    const consumedPurchases = roundMoney(model.employerPurchases - items.materialsOnSite)
+    model.employerPurchases = consumedPurchases
+    model.total = roundMoney(model.overhead + model.contractor + consumedPurchases)
+    const purchaseRow = model.breakdown.find((r) => r.kind === 'employer-purchase')
+    if (purchaseRow) {
+      purchaseRow.amount = consumedPurchases
+      purchaseRow.note = `${items.rows.reduce((s, r) => s + (r.purchaseAllocated > 0 ? 1 : 0), 0)} خرید — فقط مصرف‌شده`
+    }
 
     let traces
     if (await isSystemAdmin(supabase, user.id)) {
