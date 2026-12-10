@@ -155,6 +155,9 @@ export function EmployerPurchases({ projectId }: { projectId: string | null }) {
     try {
       await action()
       await load()
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('sitepilot-employer-purchases-updated'))
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : EMPLOYER_PURCHASES_COPY.error)
     } finally {

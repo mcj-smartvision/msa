@@ -83,6 +83,7 @@ export function LiveWorkshopCosts({
   const [data, setData] = useState<Payload | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [reloadToken, setReloadToken] = useState(0)
 
   useEffect(() => {
     if (!projectId) {
@@ -112,7 +113,17 @@ export function LiveWorkshopCosts({
     return () => {
       cancelled = true
     }
-  }, [projectId, fa])
+  }, [projectId, fa, reloadToken])
+
+  useEffect(() => {
+    const handler = () => setReloadToken((value) => value + 1)
+    window.addEventListener('sitepilot-overhead-matrix-updated', handler)
+    window.addEventListener('sitepilot-employer-purchases-updated', handler)
+    return () => {
+      window.removeEventListener('sitepilot-overhead-matrix-updated', handler)
+      window.removeEventListener('sitepilot-employer-purchases-updated', handler)
+    }
+  }, [])
 
   const merged = useMemo(() => {
     if (!data) return null

@@ -38,6 +38,7 @@ scheduleMonthsFromTree,
 takeAmountsForLabels,
 } from '@/features/finance/lib/overhead-schedule-months'
 import { cn } from '@/shared/lib/utils'
+import { createClient as createBrowserSupabaseClient } from '@/shared/lib/supabase/client'
 import type { ScheduleTreeNode } from '@/features/workshop/lib/types'
 
 
@@ -416,17 +417,47 @@ export function OverheadCostsMatrix({
   useEffect(() => {
     let cancelled = false
     setScheduleReady(false)
-    const stored = readStoredOverhead(projectId, fa)
-    if (stored.customized) {
-      setMonthLabels(stored.labels)
-      setCategories(stored.categories)
-      setSavedAt(stored.savedAt)
-      setDirty(false)
-      setScheduleReady(true)
-      return
-    }
-
     void (async () => {
+      // Prefer the database copy so every device/browser sees the same overhead.
+      if (projectId) {
+        try {
+          const supabase = createBrowserSupabaseClient()
+          const { data } = await supabase
+            .from('project_overhead_workbooks')
+            .select('month_labels, categories, customized, saved_at')
+            .eq('project_id', projectId)
+            .maybeSingle()
+          if (data && !cancelled) {
+            try {
+              localStorage.setItem(
+                storageKey(projectId),
+                JSON.stringify({
+                  categories: data.categories ?? [],
+                  monthLabels: data.month_labels ?? [],
+                  savedAt: data.saved_at ?? null,
+                  customized: data.customized === true,
+                  projectId,
+                })
+              )
+            } catch {
+              /* ignore */
+            }
+          }
+        } catch {
+          /* fall back to local cache */
+        }
+      }
+      if (cancelled) return
+      const stored = readStoredOverhead(projectId, fa)
+      if (stored.customized) {
+        setMonthLabels(stored.labels)
+        setCategories(stored.categories)
+        setSavedAt(stored.savedAt)
+        setDirty(false)
+        setScheduleReady(true)
+        return
+      }
+
       let labels = stored.labels
       let categories = stored.categories
       if (projectId) {
@@ -722,6 +753,24 @@ export function OverheadCostsMatrix({
     setMessage(null)
     try {
       const stamp = new Date().toISOString()
+      if (projectId) {
+        try {
+          const supabase = createBrowserSupabaseClient()
+          await supabase.from('project_overhead_workbooks').upsert(
+            {
+              project_id: projectId,
+              month_labels: monthLabels,
+              categories,
+              customized: true,
+              saved_at: stamp,
+              updated_at: stamp,
+            },
+            { onConflict: 'project_id' }
+          )
+        } catch {
+          /* keep local cache even if the DB write fails */
+        }
+      }
       writeStoredOverhead(projectId, {
         categories,
         monthLabels,
