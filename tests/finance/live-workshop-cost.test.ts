@@ -35,10 +35,10 @@ describe('live workshop cost', () => {
           {
             id: 'a',
             contractValue: 1_000_000,
-            currentPercent: 70,
+            currentPercent: 0,
             start: '2026-03-21',
             finish: '2026-06-21',
-            progressHistory: [],
+            progressHistory: [{ date: '2026-03-21', percent: 70 }],
           },
         ],
         '2026-04-25',

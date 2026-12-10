@@ -14,7 +14,6 @@ import { workshopErrorResponse } from '@/features/workshop/lib/service'
 import { readPackageUnitPrice } from '@/features/workshop/lib/package-commercial'
 import {
 packageSchedulePhysicalPercent,
-schedulePhysicalPercent,
 } from '@/features/schedule/lib/physical-progress'
 import { toIsoDateOnly } from '@/features/schedule/lib/dates'
 import {
@@ -82,14 +81,23 @@ export async function GET(request: NextRequest) {
     const user = await requireUser(supabase)
     await assertProjectAccess(supabase, user.id, projectId)
 
-    const [{ data: tasks, error: taskError }, { data: packages, error: packageError }, { data: contractors }] =
+    const [{ data: tasks, error: taskError }, { data: packages, error: packageError }, { data: contractors }, { data: progressRows }] =
       await Promise.all([
         supabase.from('project_tasks').select('*').eq('project_id', projectId),
         supabase.from('workshop_packages').select('*').eq('project_id', projectId),
         supabase.from('project_subcontractors').select('id, name').eq('project_id', projectId),
+        supabase.from('task_progress_updates').select('task_id, progress_date, percent_complete').eq('project_id', projectId).order('progress_date', { ascending: true }),
       ])
     if (taskError) throw new WorkshopError('VALIDATION', taskError.message)
     if (packageError) throw new WorkshopError('VALIDATION', packageError.message)
+
+    const latestProgressByTask = new Map<string, number>()
+    for (const row of progressRows ?? []) {
+      const id = String((row as { task_id?: string }).task_id ?? '')
+      const pct = Number((row as { percent_complete?: number }).percent_complete)
+      if (!id || !Number.isFinite(pct)) continue
+      latestProgressByTask.set(id, pct)
+    }
 
     const taskRows = (tasks ?? []) as Array<Record<string, unknown>>
     const packageRows = (packages ?? []) as Array<Record<string, unknown>>
@@ -111,7 +119,7 @@ export async function GET(request: NextRequest) {
       if (!isLeafTask(row, taskRows, packageRows)) continue
       const dates = taskDates(row)
       const value = (Number(row.quantity) || 0) * (Number(row.unit_price) || 0)
-      const percent = schedulePhysicalPercent(row) ?? 0
+      const percent = latestProgressByTask.has(String(row.id)) ? (latestProgressByTask.get(String(row.id)) ?? 0) : 0
       const contractorId = inheritContractorId(row, taskRows)
       dateItems.push({ startDate: dates.start, finishDate: dates.finish })
       rows.push({

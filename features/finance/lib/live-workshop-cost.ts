@@ -161,8 +161,8 @@ export function accrueOverheadAsOf(
 }
 
 /**
- * An activity's physical progress on a given date. Prefers the last recorded progress point on or
- * before that date; with no history, interpolates linearly from 0% at the start date to today's percent.
+ * An activity's physical progress on a given date. Only recorded progress points (task_progress_updates)
+ * are used; there is no fallback or linear interpolation. Returns 0 when no point is recorded.
  */
 export function progressPercentAsOf(
   activity: ContractorActivityCost,
@@ -170,8 +170,7 @@ export function progressPercentAsOf(
   todayIso: string
 ): number {
   const asOf = toIsoDateOnly(asOfIso)
-  const today = toIsoDateOnly(todayIso)
-  if (!asOf || !today) return 0
+  if (!asOf) return 0
   const start = toIsoDateOnly(activity.start)
   if (start && asOf < start) return 0
 
@@ -183,14 +182,7 @@ export function progressPercentAsOf(
     .filter((point) => point.date && point.date <= asOf)
     .sort((a, b) => a.date.localeCompare(b.date))
   if (history.length > 0) return history[history.length - 1]!.percent
-
-  const current = clampPercent(activity.currentPercent)
-  if (asOf >= today) return current
-  if (!start) return current
-  const span = inclusiveDayCount(start, today)
-  const done = inclusiveDayCount(start, asOf)
-  if (span <= 0) return current
-  return clampPercent(current * (done / span))
+  return 0
 }
 
 /** Value of contractor work done by a date: Σ contract value × progress on that date. */
