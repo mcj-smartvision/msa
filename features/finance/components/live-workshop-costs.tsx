@@ -19,7 +19,7 @@ buildLiveWorkshopCostModel,
 type LiveCostBreakdownRow,
 type OverheadMonthAmount,
 } from '@/features/finance/lib/live-workshop-cost'
-import type { CostCurvePoint, ItemCostModel } from '@/features/finance/lib/workshop-cost-curve'
+import { overheadAccruedOn, type CostCurvePoint, type ItemCostModel } from '@/features/finance/lib/workshop-cost-curve'
 import { WorkshopCostChart } from '@/features/finance/components/workshop-cost-chart'
 import type { EvmBudgetBasis } from '@/features/evm/lib/metrics'
 import { LIVE_WORKSHOP_COPY } from '@/features/finance/config'
@@ -138,6 +138,17 @@ export function LiveWorkshopCosts({
         todayIso,
       })
       const purchaseRow = data.breakdown?.find((row) => row.kind === 'employer-purchase')
+      const curve = (data.curve ?? []).map((point) => {
+        if (!point.date || point.date > todayIso) return point
+        const oh = overheadAccruedOn(local, point.date, todayIso)
+        const contractor = point.contractor ?? 0
+        const purchases = point.purchases ?? 0
+        return {
+          ...point,
+          overhead: oh,
+          total: Math.round((oh + contractor + purchases) * 100) / 100,
+        }
+      })
       return {
         ...data,
         overheadExact: model.overheadExact,
@@ -151,6 +162,7 @@ export function LiveWorkshopCosts({
           ),
           ...(purchaseRow ? [purchaseRow] : []),
         ],
+        curve,
       }
     }
     return data

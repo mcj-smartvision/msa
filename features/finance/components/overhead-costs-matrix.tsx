@@ -442,6 +442,30 @@ export function OverheadCostsMatrix({
             } catch {
               /* ignore */
             }
+          } else if (!data && !cancelled && projectId) {
+            // Migrate a browser-only matrix into the database so the live-cost chart can read it.
+            const local = readStoredOverhead(projectId, fa)
+            if (local.customized) {
+              try {
+                const supabase2 = createBrowserSupabaseClient()
+                await supabase2.from('project_overhead_workbooks').upsert(
+                  {
+                    project_id: projectId,
+                    month_labels: local.labels,
+                    categories: local.categories,
+                    customized: true,
+                    saved_at: local.savedAt,
+                    updated_at: new Date().toISOString(),
+                  },
+                  { onConflict: 'project_id' }
+                )
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new Event('sitepilot-overhead-matrix-updated'))
+                }
+              } catch {
+                /* ignore */
+              }
+            }
           }
         } catch {
           /* fall back to local cache */

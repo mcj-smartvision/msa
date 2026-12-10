@@ -6,7 +6,8 @@
  * @depends-on features/schedule/lib/monthly-deducted-weight, features/workshop/lib/types
  */
 
-import { toGregorian } from 'jalaali-js'
+import { toGregorian, toJalaali } from 'jalaali-js'
+import { todayTehranIso } from '@/shared/lib/time/tehran'
 import {
 enumerateProjectJalaliMonths,
 projectDateSpan,
@@ -140,7 +141,12 @@ export function deductedMonthFromLabel(
   yearFallback: number | null
 ): DeductedWeightMonth {
   const parsed = parseOverheadMonthLabel(label)
-  const jy = parsed?.jy ?? yearFallback
+  let jy = parsed?.jy ?? yearFallback
+  if (parsed && !jy) {
+    const iso = todayTehranIso()
+    const [y, m, d] = iso.split('-').map(Number)
+    if (y && m && d) jy = toJalaali(y, m, d).jy
+  }
   if (parsed && jy) {
     const bounds = jalaliMonthBounds(jy, parsed.jm)
     return {

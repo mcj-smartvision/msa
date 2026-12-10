@@ -99,7 +99,7 @@ function dayCount(fromIso: string, toIso: string): number {
  * Overhead accrued by a past date: each closed month spread evenly over its days, plus the current
  * month's estimate. On today it equals `accrueOverheadAsOf`.
  */
-function overheadAccruedOn(months: OverheadMonthAmount[], dateIso: string, today: string): number {
+export function overheadAccruedOn(months: OverheadMonthAmount[], dateIso: string, today: string): number {
   const closed = closedOverheadMonths(months, today).reduce((sum, m) => {
     if (dateIso < m.startIso) return sum
     if (dateIso >= m.endIso) return sum + m.amountToman
