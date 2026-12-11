@@ -94,7 +94,7 @@ function PlanBar({ isStart, isFinish }: { isStart: boolean; isFinish: boolean })
     <span
       aria-hidden
       className={cn(
-        'pointer-events-none absolute inset-x-0 bottom-0.5 h-1.5 bg-sky-500',
+        'pointer-events-none absolute inset-x-0 bottom-0 z-20 h-2 bg-sky-600 shadow-sm',
         isStart && 'right-0.5 rounded-r-sm',
         isFinish && 'left-0.5 rounded-l-sm'
       )}
