@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Info, Loader2, TriangleAlert, X } from 'lucide-react'
 import { createClient as createBrowserSupabaseClient } from '@/shared/lib/supabase/client'
 import { OVERHEAD_PER_CAPITA_COPY as C } from '@/features/finance/config'
@@ -94,7 +94,37 @@ export function OverheadPerCapitaTable({ fa, projectId, refreshToken = 0 }: { fa
   }, [projectId, reloadToken])
 
   // Live updates: a fresh stored allocation for this project reloads the table
-  // and flashes the changed cells. Falls back silently when Realtime is off.
+  // and flashes the changed cells. A batch insert fires one event per row, so
+  // the reload is coalesced into a short window instead of refetching per row.
+  // Realtime needs the table in the supabase_realtime publication (migrations
+  // 124/125); if the channel never joins, the table still refreshes on focus
+  // and tab change via refreshToken.
+  const reloadTimer = useRef<number | null>(null)
+  const flashTimers = useRef<Map<string, number>>(new Map())
+  const scheduleReload = useCallback((activityId: string | null) => {
+    if (activityId) {
+      setFlashIds((prev) => new Set(prev).add(activityId))
+      const previous = flashTimers.current.get(activityId)
+      if (previous != null) window.clearTimeout(previous)
+      flashTimers.current.set(
+        activityId,
+        window.setTimeout(() => {
+          setFlashIds((prev) => {
+            const next = new Set(prev)
+            next.delete(activityId)
+            return next
+          })
+          flashTimers.current.delete(activityId)
+        }, 2400)
+      )
+    }
+    if (reloadTimer.current != null) return
+    reloadTimer.current = window.setTimeout(() => {
+      reloadTimer.current = null
+      setReloadToken((token) => token + 1)
+    }, 350)
+  }, [])
+
   useEffect(() => {
     if (!projectId) return
     const supabase = createBrowserSupabaseClient()
@@ -104,25 +134,19 @@ export function OverheadPerCapitaTable({ fa, projectId, refreshToken = 0 }: { fa
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'overhead_allocations', filter: `project_id=eq.${projectId}` },
         (payload) => {
-          const activityId = (payload.new as { activity_id?: string | null })?.activity_id
-          if (activityId) {
-            setFlashIds((prev) => new Set(prev).add(activityId))
-            window.setTimeout(() => {
-              setFlashIds((prev) => {
-                const next = new Set(prev)
-                next.delete(activityId)
-                return next
-              })
-            }, 2400)
-          }
-          setReloadToken((token) => token + 1)
+          const activityId = (payload.new as { activity_id?: string | null })?.activity_id ?? null
+          scheduleReload(activityId)
         }
       )
       .subscribe()
     return () => {
+      if (reloadTimer.current != null) window.clearTimeout(reloadTimer.current)
+      reloadTimer.current = null
+      for (const timer of flashTimers.current.values()) window.clearTimeout(timer)
+      flashTimers.current.clear()
       void supabase.removeChannel(channel)
     }
-  }, [projectId])
+  }, [projectId, scheduleReload])
 
   const fallbackActualIds = useMemo(() => {
     const ids = new Set<string>()

@@ -57,6 +57,18 @@ CREATE POLICY overhead_allocations_write ON public.overhead_allocations
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.overhead_allocations TO authenticated, service_role;
 
+-- Realtime: the accountant per-capita table subscribes to INSERTs on this
+-- table (filter project_id=eq....) and reloads without a page refresh.
+-- The SELECT RLS policy above is what lets a project member receive rows;
+-- without the publication entry no event ever leaves Postgres.
+DO $$
+BEGIN
+  BEGIN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.overhead_allocations;
+  EXCEPTION WHEN duplicate_object THEN NULL;
+  END;
+END $$;
+
 -- Leaf flag: computed columns on the schedule views, stored flags here.
 -- is_leaf is a stored snapshot (the leaf structure changes when activities
 -- are added), has_baseline marks rows present at baseline freeze, and
