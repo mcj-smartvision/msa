@@ -35,6 +35,70 @@ export type OverheadByActivityRow = {
   months: OverheadActivityMonthTrace[]
 }
 
+// ---------------------------------------------------------------------------
+// Stored-batch versioning (the one-day-activity correction)
+// ---------------------------------------------------------------------------
+
+/**
+ * The Actual rule changed (month from daily reports, packages included).
+ */
+export const ACTUAL_RULE_VERSION = 'actual-from-reports-v2'
+
+/**
+ * Exact-shape check of the stored-batch marker in a row's `note`.
+ */
+export function actualRuleMarker(note: string | null | undefined): string {
+  const found = String(note ?? '').match(/actual-rule:v2(?:-[a-z0-9-]+)?/i)
+  return found ? found[0] : ''
+}
+
+export function hasActualRuleMarker(note: string | null | undefined): boolean {
+  return actualRuleMarker(note) !== ''
+}
+
+type StoredRowLike = {
+  activity_id: string | null
+  period_month: string
+  kind: string
+  basis: string
+  weight: number
+  delta_percent: number
+  weighted_progress: number
+  denominator: number
+  share_ratio: number
+  allocated_amount: number
+  percent_start: number
+  percent_end: number
+  note?: string | null
+}
+
+/**
+ * Choose the stored batch the page shows, one (activity, month, kind) at a time.
+ *
+ * - A row written by the corrected Actual rule (note carries the marker)
+ *   wins over any older row.
+ * - Without the marker, the newer `calculated_at` wins (existing behavior).
+ *
+ * Rows are taken in ascending `calculated_at` order; a missing marker never
+ * overwrites a marked row.
+ */
+export function pickStoredTraceRows<T extends StoredRowLike>(rows: T[]): Map<string, T> {
+  const byKey = new Map<string, T>()
+  const marked = new Map<string, boolean>()
+  for (const row of rows) {
+    if (!row.activity_id) continue
+    const key = `${row.activity_id}|${String(row.period_month).slice(0, 10)}|${row.kind}`
+    const isMarked = row.kind === 'actual' && hasActualRuleMarker(row.note)
+    if (isMarked) {
+      byKey.set(key, row)
+      marked.set(key, true)
+    } else if (marked.get(key) !== true) {
+      byKey.set(key, row)
+    }
+  }
+  return byKey
+}
+
 export type OverheadActivityMonthTrace = {
   monthStartIso: string
   label: string
@@ -185,24 +249,21 @@ export async function loadOverheadAllocation(
     allocated_amount: number
     percent_start: number
     percent_end: number
+    note?: string | null
   }
-  const storedTrace = new Map<string, StoredRow>()
+    const storedTrace = new Map<string, StoredRow>()
   try {
     const { data: storedData } = await supabase
       .from('overhead_allocations')
       .select(
-        'activity_id, period_month, kind, basis, weight, delta_percent, weighted_progress, denominator, share_ratio, allocated_amount, percent_start, percent_end'
+        'activity_id, period_month, kind, basis, weight, delta_percent, weighted_progress, denominator, share_ratio, allocated_amount, percent_start, percent_end, note'
       )
       .eq('project_id', projectId)
       .order('calculated_at', { ascending: true })
-    for (const raw of (storedData ?? []) as StoredRow[]) {
-      if (!raw.activity_id) continue
-      // Ascending order: the last write wins, i.e. the newest batch.
-      storedTrace.set(
-        `${raw.activity_id}|${String(raw.period_month).slice(0, 10)}|${raw.kind}`,
-        raw
-      )
-    }
+    // Ascending order: normally the newest batch wins; a row from the
+    // corrected Actual rule (marked note) always wins over an older rule.
+    const picked = pickStoredTraceRows((storedData ?? []) as StoredRow[])
+    for (const [key, row] of picked) storedTrace.set(key, row)
   } catch {
     /* no stored history yet — traces use the computed parts */
   }

@@ -61,6 +61,12 @@ export async function runOverheadAllocation(
     forceMonths?: string[]
     /** Rebaseline: rebuild Planned for every month, keep Actual untouched. */
     rebuildPlanned?: boolean
+    /**
+     * Correction run (the one-day-activity fix): rebuild Actual for every
+     * month, keep Planned untouched. The read path always prefers the newest
+     * stored batch, so the corrected Actual replaces the old one on screen.
+     */
+    rebuildActual?: boolean
     /** A correction note stored on every row of this run (a past-month fix lands in the current month). */
     notePrefix?: string | null
   } = {}
@@ -115,7 +121,7 @@ export async function runOverheadAllocation(
   const unabsorbed: OverheadAllocationRunResult['unabsorbed'] = []
   const stamp = new Date().toISOString()
 
-  const buildInputs = (kind: OverheadAllocationKind): OverheadAllocationInput[][] =>
+    const buildInputs = (kind: OverheadAllocationKind): OverheadAllocationInput[][] =>
     months.map((month, index) => {
       const before = index === 0 ? null : months[index - 1]!.endIso
       return inputs.leafActivities.map((activity) => {
@@ -127,10 +133,15 @@ export async function runOverheadAllocation(
         const plannedEnd = plannedPercentOn(baseline.start, baseline.finish, month.endIso)
         const plannedWindow = Boolean(
           baseline.start &&
-          baseline.finish &&
-          baseline.start <= month.endIso &&
-          baseline.finish >= month.startIso
-        )
+            baseline.finish &&
+            baseline.start <= month.endIso &&
+            baseline.finish >= month.startIso
+          )
+        // Actual month comes from the supervisor's daily reports only, never
+        // from activity dates: percent at month end minus month start.
+        // One-day activities land in the month they were actually reported.
+        const actualPercentStart = before ? percentFromHistory(activity.progressHistory, before) : 0
+        const actualPercentEnd = percentFromHistory(activity.progressHistory, month.endIso)
         const row: OverheadAllocationInput = {
           activityId: activity.id,
           isLeaf: true,
@@ -138,11 +149,9 @@ export async function runOverheadAllocation(
           hasBaseline: hasBaselineById.get(activity.id) !== false,
           inMonth:
             kind === 'actual'
-              ? Boolean(
-                  activity.start &&
-                    activity.finish &&
-                    activity.start <= month.endIso &&
-                    activity.finish >= month.startIso
+              ? actualPercentEnd !== actualPercentStart ||
+                activity.progressHistory.some(
+                  (point) => point.date >= month.startIso && point.date <= month.endIso
                 )
               : plannedWindow,
           percentStart: 0,
@@ -152,8 +161,8 @@ export async function runOverheadAllocation(
           plannedPercentEnd: plannedEnd,
         }
         if (kind === 'actual') {
-          row.percentStart = before ? percentFromHistory(activity.progressHistory, before) : 0
-          row.percentEnd = percentFromHistory(activity.progressHistory, month.endIso)
+          row.percentStart = actualPercentStart
+          row.percentEnd = actualPercentEnd
         } else {
           row.percentStart = plannedStart
           row.percentEnd = plannedEnd
@@ -168,11 +177,20 @@ export async function runOverheadAllocation(
   months.forEach((month, index) => {
     const amount = inputs.overheadMonths.find((m) => m.startIso === month.startIso)?.amountToman ?? 0
     const kinds: OverheadAllocationKind[] =
-      options.rebuildPlanned && !force.has(month.startIso) ? ['planned'] : ['actual', 'planned']
+      options.rebuildPlanned && !force.has(month.startIso)
+        ? ['planned']
+        : options.rebuildActual && !force.has(month.startIso)
+          ? ['actual']
+          : ['actual', 'planned']
 
     for (const kind of kinds) {
       const alreadyDone = done.has(`${month.startIso}|${kind}`)
-      if (alreadyDone && !force.has(month.startIso) && !options.rebuildPlanned) {
+      if (
+        alreadyDone &&
+        !force.has(month.startIso) &&
+        !options.rebuildPlanned &&
+        !(options.rebuildActual && kind === 'actual')
+      ) {
         if (!skippedMonths.includes(month.startIso)) skippedMonths.push(month.startIso)
         continue
       }
@@ -199,7 +217,9 @@ export async function runOverheadAllocation(
           percent_start: row.percentStart,
           percent_end: row.percentEnd,
           is_rounding_remainder: row.isRoundingRemainder,
-          note: [options.notePrefix, row.note].filter(Boolean).join(' · ') || null,
+          note:
+            [kind === 'actual' ? 'actual-rule:v2' : null, options.notePrefix, row.note].filter(Boolean).join(' · ') ||
+            null,
           calculated_by: options.userId ?? null,
           calculated_at: stamp,
         })

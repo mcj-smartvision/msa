@@ -48,6 +48,78 @@ async function loadPurchases(supabase: SupabaseClient, projectId: string): Promi
   }
 }
 
+/** One supervisor report page (1000 rows) of tasks or packages. Missing table = no history. */
+async function loadProgressPage(
+  supabase: SupabaseClient,
+  table: 'task_progress_updates' | 'package_progress_updates',
+  idColumn: 'task_id' | 'package_id',
+  projectId: string,
+  from: number
+): Promise<{ rows: Row[]; missing: boolean }> {
+  const { data, error } = await supabase
+    .from(table)
+    .select(`${idColumn}, progress_date, percent_complete, created_at`)
+    .eq('project_id', projectId)
+    .order('progress_date', { ascending: true })
+    .order('created_at', { ascending: true })
+    .range(from, from + 999)
+  if (error) {
+    if (/does not exist|schema cache|Could not find/i.test(error.message)) return { rows: [], missing: true }
+    throw new WorkshopError(
+      'VALIDATION',
+      `خواندن پیشرفت از ${table} نشد: ${error.message}`
+    )
+  }
+  return { rows: (data ?? []) as Row[], missing: false }
+}
+
+/**
+ * Supervisor daily-report history for tasks AND workshop packages, one entry
+ * per activity and day (the later `created_at` wins — same rule as the
+ * schedule history). Tasks and packages keep separate id spaces here;
+ * callers look up by their own activity id, so a package id can never be
+ * read as a task id.
+ */
+export async function loadSupervisorProgressHistory(
+  supabase: SupabaseClient,
+  projectId: string
+): Promise<Map<string, Array<{ date: string; percent: number }>>> {
+  const byId = new Map<string, Array<{ date: string; percent: number; savedAt: string }>>()
+  const add = (rawId: unknown, dateRaw: unknown, percentRaw: unknown, savedAtRaw: unknown) => {
+    const id = String(rawId ?? '').trim()
+    const date = toIsoDateOnly((dateRaw as string) ?? null)
+    const percent = Number(percentRaw)
+    if (!id || !date || !Number.isFinite(percent)) return
+    const savedAt = String(savedAtRaw ?? '')
+    const list = byId.get(id) ?? []
+    const existing = list.findIndex((p) => p.date === date)
+    if (existing >= 0 && (list[existing]?.savedAt ?? '') > savedAt) return
+    const entry = { date, percent, savedAt }
+    if (existing >= 0) list[existing] = entry
+    else list.push(entry)
+    byId.set(id, list)
+  }
+  for (const [table, idColumn] of [
+    ['task_progress_updates', 'task_id'],
+    ['package_progress_updates', 'package_id'],
+  ] as const) {
+    for (let from = 0; ; from += 1000) {
+      const { rows, missing } = await loadProgressPage(supabase, table, idColumn, projectId, from)
+      if (missing) break
+      for (const row of rows) add(row[idColumn], row.progress_date, row.percent_complete, row.created_at)
+      if (rows.length < 1000) break
+    }
+  }
+  return new Map(
+    [...byId.entries()].map(([id, list]) => [
+      id,
+      list
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .map(({ date, percent }) => ({ date, percent })),
+    ])
+  )
+}
+
 /** Everything the live workshop cost model reads; the caller has already authorized project access. */
 export async function loadLiveCostInputs(
   supabase: SupabaseClient,
@@ -58,7 +130,7 @@ export async function loadLiveCostInputs(
     overheadMonths,
     { data: tasks, error: taskError },
     { data: packages, error: packageError },
-    progressRes,
+    progressById,
     project,
     purchases,
     estimateRes,
@@ -66,11 +138,9 @@ export async function loadLiveCostInputs(
     loadOverheadMonths(supabase, projectId),
     supabase.from('project_tasks').select('*').eq('project_id', projectId),
     supabase.from('workshop_packages').select('*').eq('project_id', projectId),
-    supabase
-      .from('task_progress_updates')
-      .select('task_id, progress_date, percent_complete')
-      .eq('project_id', projectId)
-      .order('progress_date', { ascending: true }),
+    // Supervisor daily reports: tasks and packages alike (packages included so
+    // a package activity shows its real earned weight — it was invisible before).
+    loadSupervisorProgressHistory(supabase, projectId),
     supabase.from('projects').select('budget').eq('id', projectId).maybeSingle(),
     loadPurchases(supabase, projectId),
     supabase.from('project_cost_estimates').select('*').eq('project_id', projectId).maybeSingle(),
@@ -78,21 +148,8 @@ export async function loadLiveCostInputs(
 
   if (taskError) throw new WorkshopError('VALIDATION', taskError.message)
   if (packageError) throw new WorkshopError('VALIDATION', packageError.message)
-  const progressRows =
-    progressRes.error && /task_progress_updates|schema cache|does not exist/i.test(progressRes.error.message)
-      ? []
-      : (progressRes.data ?? [])
 
-  const historyById = new Map<string, Array<{ date: string; percent: number }>>()
-  for (const row of progressRows ?? []) {
-    const id = String((row as { task_id?: string }).task_id ?? '').replace(/^package:/, '')
-    const date = toIsoDateOnly((row as { progress_date?: string }).progress_date ?? null)
-    const percent = Number((row as { percent_complete?: number }).percent_complete)
-    if (!id || !date || !Number.isFinite(percent)) continue
-    const list = historyById.get(id) ?? []
-    list.push({ date, percent })
-    historyById.set(id, list)
-  }
+  const historyById = progressById
 
   const taskRows = (tasks ?? []) as Row[]
   const packageRows = (packages ?? []) as Row[]

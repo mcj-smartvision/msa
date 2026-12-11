@@ -5,7 +5,7 @@ import { runOverheadAllocation } from '@/features/finance/lib/overhead-allocatio
 
 /**
  * POST /api/finance/overhead-allocate?projectId=...&month=1405-09
- * Body (optional): { rebuildPlanned?: boolean, note?: string }
+ * Body (optional): { rebuildPlanned?: boolean, rebuildActual?: boolean, note?: string }
  * Computes the stored overhead allocation history and inserts fresh rows.
  * Past months with an existing batch are skipped unless forced by `month`.
  */
@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
     const user = await requireUser(supabase)
     await assertProjectAccess(supabase, user.id, projectId)
 
-    let body: { rebuildPlanned?: boolean; note?: string } = {}
+    let body: { rebuildPlanned?: boolean; rebuildActual?: boolean; note?: string } = {}
     try {
       const raw = await request.text()
       if (raw.trim()) body = JSON.parse(raw) as typeof body
@@ -32,6 +32,7 @@ export async function POST(request: NextRequest) {
       userId: user.id,
       forceMonths,
       rebuildPlanned: body.rebuildPlanned === true,
+      rebuildActual: body.rebuildActual === true,
       notePrefix: typeof body.note === 'string' && body.note.trim() ? body.note.trim() : null,
     })
     return NextResponse.json(result, { headers: { 'Cache-Control': 'no-store, max-age=0' } })
