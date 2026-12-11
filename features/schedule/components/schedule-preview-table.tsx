@@ -13,6 +13,7 @@ import { AlertCircle, GitBranch, HelpCircle, Loader2, Users } from 'lucide-react
 import { ScheduleTaskRow } from '@/features/schedule/components/schedule-task-row'
 import { SCHEDULE_PREVIEW_COPY } from '@/features/schedule/config'
 import { applyParentWeightSum } from '@/features/schedule/lib/parent-weight-rollup'
+import { applyWeightedParentRollup } from '@/features/schedule/lib/parent-progress-rollup'
 import { applyParentDurationSum } from '@/features/schedule/lib/parent-duration-rollup'
 import {
 SCHEDULE_PREVIEW_WIDTHS_KEY,
@@ -56,6 +57,20 @@ function rootWbsKey(wbs: string | null | undefined): string {
   const raw = wbs?.trim()
   if (!raw) return ''
   return raw.split('.')[0] ?? raw
+}
+
+/** The shared model weight first (quantity × unit price ÷ total), then stored MSP weights. */
+function modelWeightOf(task: ProjectTask): number | null {
+  if (task.model_weight != null && Number.isFinite(Number(task.model_weight))) {
+    return Number(task.model_weight)
+  }
+  if (task.physical_weight != null && Number.isFinite(Number(task.physical_weight))) {
+    return Number(task.physical_weight)
+  }
+  if (task.schedule_weight != null && Number.isFinite(Number(task.schedule_weight))) {
+    return Number(task.schedule_weight)
+  }
+  return null
 }
 
 interface SchedulePreviewTableProps {
@@ -331,14 +346,21 @@ export function SchedulePreviewTable({
       id: t.id,
       wbs: t.wbs_code?.trim() || null,
       name: t.name,
-      weight:
-        t.physical_weight != null && Number.isFinite(Number(t.physical_weight))
-          ? Number(t.physical_weight)
-          : t.schedule_weight != null && Number.isFinite(Number(t.schedule_weight))
-            ? Number(t.schedule_weight)
-            : null,
+      weight: modelWeightOf(t),
     }))
     return applyParentWeightSum(nodes)
+  }, [sorted])
+
+  /** Heading percents: weighted average of the children, on the same weights as the weight column. */
+  const progressRollup = useMemo(() => {
+    const nodes = sorted.map((t) => ({
+      id: t.id,
+      wbs: t.wbs_code?.trim() || null,
+      name: t.name,
+      weight: modelWeightOf(t),
+      percent: Number(t.physical_percent_complete ?? t.percent_complete ?? 0) || 0,
+    }))
+    return applyWeightedParentRollup(nodes)
   }, [sorted])
 
   const durationRollup = useMemo(() => {
@@ -371,14 +393,7 @@ export function SchedulePreviewTable({
       if (wbsDepth(t.wbs_code) !== 0) continue
       contributorIds.add(t.id)
       const rolled = weightRollup.weights[t.id]
-      const w =
-        rolled != null && Number.isFinite(Number(rolled))
-          ? Number(rolled)
-          : t.physical_weight != null && Number.isFinite(Number(t.physical_weight))
-            ? Number(t.physical_weight)
-            : t.schedule_weight != null && Number.isFinite(Number(t.schedule_weight))
-              ? Number(t.schedule_weight)
-              : 0
+      const w = rolled != null && Number.isFinite(Number(rolled)) ? Number(rolled) : (modelWeightOf(t) ?? 0)
       if (w > 0) sum += w
     }
     sum = Math.round(sum * 100) / 100
@@ -689,10 +704,9 @@ export function SchedulePreviewTable({
                 Boolean(task.is_summary) || isParent || wbsDepth(task.wbs_code) === 0
               const isGroupHeader = wbsDepth(task.wbs_code) === 0
               const displayWeight = isParent
-                ? (weightRollup.weights[task.id] ??
-                  task.physical_weight ??
-                  task.schedule_weight)
-                : (task.physical_weight ?? task.schedule_weight)
+                ? (weightRollup.weights[task.id] ?? modelWeightOf(task))
+                : modelWeightOf(task)
+              const displayPercent = progressRollup.percents[task.id]
               const displayDuration =
                 isParent || Boolean(task.is_summary)
                   ? (durationRollup.durations[task.id] ?? task.duration_days)
@@ -717,6 +731,7 @@ export function SchedulePreviewTable({
                   statusAsOf={statusAsOf}
                   isCriticalPath={Boolean(task.is_critical)}
                   displayWeight={displayWeight}
+                  displayPercent={displayPercent}
                   displayDuration={displayDuration}
                   isWeightParent={weightRollup.parentIds.has(task.id)}
                   isHeader={isHeader}

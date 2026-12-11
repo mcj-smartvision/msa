@@ -61,6 +61,11 @@ export interface ProjectTask {
   schedule_weight?: number | null
   /** Physical weight for weighted progress (migration 75); often mirrors schedule_weight */
   physical_weight?: number | null
+  /**
+   * Computed weight of the shared project model: quantity × unit price ÷ total, in percent points.
+   * Read-only; derived on the server and never saved to the database.
+   */
+  model_weight?: number | null
   /** Generated: physical_weight × physical_percent_complete / 100 */
   earned_weighted_progress?: number | null
   /** MSP summary row (WBS group / زیرشاخه) */

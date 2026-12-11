@@ -8,6 +8,7 @@
 
 import { createClient } from '@/shared/lib/supabase/server'
 import { ScheduleImportPanel } from '@/features/admin/components/schedule-import-panel'
+import { PlannedConfirmPanel } from '@/features/technical-office/components/planned-confirm-panel'
 import { fetchScheduleImports } from '@/features/schedule/lib/msp-import'
 import { fetchSchedulePreviewWithPackages } from '@/features/schedule/lib/preview-with-packages'
 import { fetchProjectScheduleMeta } from '@/features/schedule/lib/apply-actual-start'
@@ -24,17 +25,20 @@ export async function ScheduleSendSection({ projectId }: { projectId: string }) 
   ])
 
   return (
-    <ScheduleImportPanel
-      projectId={projectId}
-      initialImports={imports}
-      taskCount={taskSummary.count}
-      previewTasks={taskSummary.tasks}
-      scheduleBaselineStart={scheduleMeta.schedule_baseline_start}
-      scheduleActualStart={scheduleMeta.schedule_actual_start}
-      predecessorLabels={{
-        ...predecessorLabels,
-        ...(taskSummary.packagePredecessorLabels ?? {}),
-      }}
-    />
+    <div className="space-y-4">
+      <ScheduleImportPanel
+        projectId={projectId}
+        initialImports={imports}
+        taskCount={taskSummary.count}
+        previewTasks={taskSummary.tasks}
+        scheduleBaselineStart={scheduleMeta.schedule_baseline_start}
+        scheduleActualStart={scheduleMeta.schedule_actual_start}
+        predecessorLabels={{
+          ...predecessorLabels,
+          ...(taskSummary.packagePredecessorLabels ?? {}),
+        }}
+      />
+      <PlannedConfirmPanel projectId={projectId} />
+    </div>
   )
 }

@@ -15,6 +15,7 @@ import {
 readPackageQuantityCertainty,
 readPackageUnitPrice,
 } from '@/features/workshop/lib/package-commercial'
+import { assignContractValueWeights } from '@/shared/lib/project-model/weights'
 
 type PackageRow = {
   id: string
@@ -210,6 +211,48 @@ async function fetchWorkshopPackageRows(
   return { data: null, error: lastError }
 }
 
+/** Latest reported percent of every task and package, from the progress history only. */
+async function fetchLatestReportedPercents(
+  supabase: SupabaseClient,
+  projectId: string
+): Promise<Map<string, number>> {
+  const latest = new Map<string, number>()
+  const sources = [
+    {
+      query: supabase
+        .from('task_progress_updates')
+        .select('task_id, progress_date, percent_complete, created_at')
+        .eq('project_id', projectId)
+        .order('progress_date', { ascending: true })
+        .order('created_at', { ascending: true }),
+      column: 'task_id',
+    },
+    {
+      query: supabase
+        .from('package_progress_updates')
+        .select('package_id, progress_date, percent_complete, created_at')
+        .eq('project_id', projectId)
+        .order('progress_date', { ascending: true })
+        .order('created_at', { ascending: true }),
+      column: 'package_id',
+    },
+  ]
+  for (const { query, column } of sources) {
+    const { data, error } = await query
+    if (error) {
+      if (/does not exist|schema cache|Could not find/i.test(error.message)) continue
+      throw new Error(error.message)
+    }
+    for (const row of (data ?? []) as Array<Record<string, unknown>>) {
+      const id = String(row[column] ?? '')
+      const percent = Number(row.percent_complete)
+      if (!id || !Number.isFinite(percent)) continue
+      latest.set(id, Math.min(100, Math.max(0, percent)))
+    }
+  }
+  return latest
+}
+
 /**
  * Same commercial tree as ویرایش برنامه: MSP tasks + workshop زیرشاخه‌ها.
  * Used by ارسال برنامه so saves in EDIT appear without re-import.
@@ -222,9 +265,10 @@ export async function fetchSchedulePreviewWithPackages(
   tasks: ProjectTask[]
   packagePredecessorLabels?: Record<string, string>
 }> {
-  const [taskSummary, packagesResult] = await Promise.all([
+  const [taskSummary, packagesResult, reportedPercents] = await Promise.all([
     fetchProjectTasksSummary(supabase, projectId),
     fetchWorkshopPackageRows(supabase, projectId),
+    fetchLatestReportedPercents(supabase, projectId).catch(() => new Map<string, number>()),
   ])
 
   if (packagesResult.error) {
@@ -280,5 +324,30 @@ export async function fetchSchedulePreviewWithPackages(
     compareWbs(a.wbs_code, b.wbs_code)
   )
 
-  return { count: tasks.length, tasks, packagePredecessorLabels }
+  // One weight rule for every page: quantity × unit price ÷ total.
+  const weights = assignContractValueWeights(
+    tasks.map((task) => ({
+      id: task.id,
+      quantity: task.schedule_quantity ?? null,
+      unitPrice: task.unit_price ?? null,
+    }))
+  )
+  const hasReportedProgress = reportedPercents.size > 0
+  const withModel = tasks.map((task) => {
+    const reported = reportedPercents.get(task.id)
+    const percent =
+      reported != null
+        ? reported
+        : hasReportedProgress
+          ? 0
+          : Number(task.physical_percent_complete ?? task.percent_complete ?? 0) || 0
+    return {
+      ...task,
+      percent_complete: percent,
+      physical_percent_complete: percent,
+      model_weight: weights?.get(task.id) ?? null,
+    }
+  })
+
+  return { count: withModel.length, tasks: withModel, packagePredecessorLabels }
 }

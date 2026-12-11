@@ -44,6 +44,8 @@ export interface ScheduleTaskRowProps {
   statusAsOf: string
   isCriticalPath?: boolean
   displayWeight?: number | null
+  /** Percent of the shared model; a heading shows the weighted average of its children. */
+  displayPercent?: number | null
   /** Effective duration (parent = sum of children). */
   displayDuration?: number | null
   isWeightParent?: boolean
@@ -78,6 +80,7 @@ function ScheduleTaskRowComponent({
   statusAsOf,
   isCriticalPath = false,
   displayWeight,
+  displayPercent,
   displayDuration,
   isWeightParent = false,
   isHeader: isHeaderProp,
@@ -103,7 +106,10 @@ function ScheduleTaskRowComponent({
   const indent = depth * INDENT_PX
   const wbsColWidth = columnWidths.wbs ?? 56
   const nameColWidth = columnWidths.name ?? 160
-  const status = getTaskScheduleStatus(task, statusAsOf)
+  const status = getTaskScheduleStatus(
+    displayPercent == null ? task : { ...task, percent_complete: displayPercent },
+    statusAsOf
+  )
   const start = task.start_current ?? task.start_planned
   const finish = task.finish_current ?? task.finish_planned
   const isOverdue = status === 'overdue'
@@ -118,7 +124,7 @@ function ScheduleTaskRowComponent({
     isHeaderProp !== undefined
       ? isHeaderProp
       : Boolean(task.is_summary) || isWeightParent || depth === 0
-  const physicalPct = task.physical_percent_complete ?? task.percent_complete
+  const physicalPct = displayPercent ?? task.physical_percent_complete ?? task.percent_complete
   // Group color for header+children; selection wins
   const rowBg = isSelected ? 'bg-sky-100' : groupBgClass
   const stickyBg = isSelected ? 'bg-sky-100' : groupBgClass

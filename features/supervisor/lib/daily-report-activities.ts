@@ -57,6 +57,8 @@ export type DailyProgressEntry = {
   dailyIncrement?: number
   /** ISO timestamp when this row was saved (for history view) */
   savedAt?: string
+  /** Source of this row: supervisor, planned_confirmed or manual. */
+  source?: string
 }
 
 function isoDay(value: string | null | undefined): string | null {

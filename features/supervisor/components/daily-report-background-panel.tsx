@@ -63,6 +63,11 @@ const NAME_COL = 280
 const TOTAL_COL = 64
 
 const faNum = (n: number) => n.toLocaleString('fa-IR-u-nu-latn')
+function sourceColorClass(source: string | undefined): string {
+  if (source === 'planned_confirmed') return 'text-sky-800'
+  if (source === 'manual') return 'text-emerald-800'
+  return 'text-amber-800'
+}
 const NO_DRAFTS: Record<string, number | null> = {}
 /** 0 = Saturday … 6 = Friday. */
 const siteWeekday = (iso: string) => (new Date(`${iso}T00:00:00Z`).getUTCDay() + 1) % 7
@@ -128,6 +133,27 @@ const nameHasWbs = (name: string, wbs: string) =>
  * calendar day from the first to the last project day. A cell is that day's progress and can be edited.
  */
 export function DailyReportBackgroundPanel({ projectId, isAdmin = false }: { projectId: string | null; isAdmin?: boolean }) {
+  const [historyReadOnly, setHistoryReadOnly] = useState(false)
+  const [settingsAdmin, setSettingsAdmin] = useState(isAdmin)
+  useEffect(() => {
+    if (!projectId) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await fetch(`/api/supervisor/progress-settings?projectId=${projectId}`, { cache: 'no-store' })
+        const json = await res.json()
+        if (cancelled) return
+        setHistoryReadOnly(Boolean(json.historyReadOnly))
+        setSettingsAdmin(Boolean(json.isSystemAdmin))
+      } catch {
+        /* ignore */
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [projectId])
+  const canEditHistory = settingsAdmin || !historyReadOnly
   const { calendar } = useScheduleCalendar()
   useProjectStoreSync(projectId)
   const snapshot = useProjectStore((s) => (s.snapshot?.projectId === projectId ? s.snapshot : null))
@@ -308,7 +334,7 @@ export function DailyReportBackgroundPanel({ projectId, isAdmin = false }: { pro
   }
 
   async function saveAll() {
-    if (!projectId || saving || draftCount === 0) return
+    if (!projectId || saving || draftCount === 0 || !canEditHistory) return
     setError(null)
     setSavedMsg(null)
     try {
@@ -396,11 +422,30 @@ export function DailyReportBackgroundPanel({ projectId, isAdmin = false }: { pro
             type="button"
             size="sm"
             className="h-9"
-            disabled={saving || draftCount === 0}
+            disabled={saving || draftCount === 0 || !canEditHistory}
             onClick={() => void saveAll()}
           >
             {saving ? t.saving : draftCount ? t.saveChangesCount(faNum(draftCount)) : t.saveChanges}
           </Button>
+          {settingsAdmin ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-9"
+              onClick={() => {
+                const next = !historyReadOnly
+                setHistoryReadOnly(next)
+                void fetch('/api/supervisor/progress-settings', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ projectId, historyReadOnly: next }),
+                })
+              }}
+            >
+              {historyReadOnly ? 'فقط‌خواندنی: روشن' : 'فقط‌خواندنی: خاموش'}
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -454,7 +499,7 @@ export function DailyReportBackgroundPanel({ projectId, isAdmin = false }: { pro
           </thead>
           <tbody onClick={startEdit}>
             {visibleRows.map((row) => {
-              const editable = row.activityId != null
+              const editable = row.activityId != null && canEditHistory
               const cells = row.activityId ? cellsByActivity.get(row.activityId) : undefined
               const total = row.activityId
                 ? cumulativeOf(row.activityId)
@@ -596,7 +641,8 @@ export function DailyReportBackgroundPanel({ projectId, isAdmin = false }: { pro
                           inWindow && isWorkday(d) && 'bg-sky-100',
                           inWindow && isWorkday(d) && (d === plan.start || d === plan.finish) && 'bg-sky-200',
                           d === today && 'bg-amber-50',
-                          showActual && 'font-semibold text-amber-800',
+                          showActual && sourceColorClass(cell?.source),
+                          showActual && 'font-semibold',
                           showActual && cell?.daily != null && cell.daily < 0 && 'text-red-600',
                           drafts[key] != null && 'bg-amber-200 font-bold text-amber-950 ring-1 ring-inset ring-amber-500',
                           'hover:outline hover:outline-1 hover:outline-[#1e3a5f]'

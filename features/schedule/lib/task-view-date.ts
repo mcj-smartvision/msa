@@ -127,11 +127,10 @@ export function todayIso(): string {
 }
 
 /**
- * Dynamic task status based on timeline vs as-of date (defaults to today).
- * - not_started: start > asOf
- * - in_progress: asOf within [start, finish]
- * - overdue: finish < asOf and progress < 100%
- * - completed: progress >= 100%
+ * Dynamic task status. The reported percent comes first, dates second:
+ * - completed: percent >= 100
+ * - any percent above 0 means the activity has started (overdue when its finish passed)
+ * - without progress: not_started before the start, overdue after the finish, else in progress
  */
 export function getTaskScheduleStatus(
   task: ProjectTask,
@@ -142,6 +141,7 @@ export function getTaskScheduleStatus(
   const pct = Number(task.percent_complete)
 
   if (pct >= 100) return 'completed'
+  if (pct > 0) return finish && asOfDate > finish ? 'overdue' : 'in_progress'
   if (start && asOfDate < start) return 'not_started'
   if (finish && asOfDate > finish) return 'overdue'
   if (start && finish && asOfDate >= start && asOfDate <= finish) return 'in_progress'

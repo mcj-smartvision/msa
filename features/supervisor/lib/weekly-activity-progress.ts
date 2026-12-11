@@ -37,6 +37,9 @@ export interface ServerProgressRow {
   progress_date: string
   percent_complete: number | string
   created_at?: string | null
+  source?: string | null
+  batch_id?: string | null
+  approved_at?: string | null
 }
 
 function addDays(iso: string, days: number): string {
@@ -108,7 +111,13 @@ export function historyFromServer(updates: ServerProgressRow[], packageUpdates: 
     const prev = latest.get(key)
     const savedAt = row.created_at ?? undefined
     if (prev && (prev.savedAt ?? '') > (savedAt ?? '')) return
-    latest.set(key, { activityId, reportDate, percentComplete: Number(row.percent_complete) || 0, savedAt })
+    latest.set(key, {
+      activityId,
+      reportDate,
+      percentComplete: Number(row.percent_complete) || 0,
+      savedAt,
+      source: row.source ?? 'supervisor',
+    })
   }
   for (const row of updates) if (row.task_id) add(row, `schedule:${row.task_id}`)
   for (const row of packageUpdates) if (row.package_id) add(row, `package:${row.package_id}`)
@@ -167,6 +176,8 @@ export interface ReportedDayProgress {
   /** Progress gained that day; null when it cannot be known. */
   daily: number | null
   cumulative: number
+  /** Source of the row that set this cumulative. */
+  source?: string
 }
 
 /** True when this day's cumulative is new information, not a copy of the previous report. */
@@ -211,7 +222,7 @@ export function reportedDays(activityId: string, entries: DailyProgressEntry[], 
   return pool.map((e) => {
     const daily = running == null ? e.dailyIncrement ?? null : round2(e.percentComplete - running)
     running = e.percentComplete
-    return { date: e.reportDate, daily, cumulative: e.percentComplete }
+    return { date: e.reportDate, daily, cumulative: e.percentComplete, source: e.source }
   })
 }
 
