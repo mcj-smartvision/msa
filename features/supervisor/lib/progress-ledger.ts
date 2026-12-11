@@ -234,7 +234,11 @@ const addCalendarDays = (iso: string, days: number) => {
   return d.toISOString().slice(0, 10)
 }
 
-/** Default sheet: four weeks back and one week forward from today, unless the user asks for the whole plan. */
+/**
+ * Default sheet: the whole plan range, so every row's planned bar is visible without toggling.
+ * `showAll` is kept for the toggle button («بازهٔ نزدیک» / «کل بازهٔ برنامه»): the near view trims
+ * only trailing future days past today + padForward — it never hides past planned bars.
+ */
 export function clipLedgerDays(
   days: string[],
   today: string,
@@ -243,8 +247,10 @@ export function clipLedgerDays(
   padForward = 7
 ): string[] {
   if (showAll || days.length === 0) return days
-  const from = addCalendarDays(today, -padBack)
   const to = addCalendarDays(today, padForward)
-  const clipped = days.filter((d) => d >= from && d <= to)
+  const future = days.filter((d) => d > today)
+  const trimmed = future.length > 0 && future[future.length - 1]! > to
+  const clipped = trimmed ? days.filter((d) => d <= to) : days
+  void padBack
   return clipped.length > 0 ? clipped : days
 }

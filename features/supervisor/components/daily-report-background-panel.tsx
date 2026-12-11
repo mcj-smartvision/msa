@@ -171,7 +171,7 @@ export function DailyReportBackgroundPanel({ projectId, isAdmin = false }: { pro
   const [editing, setEditing] = useState<{ activityId: string; date: string } | null>(null)
   const [draft, setDraft] = useState('')
   const [savedMsg, setSavedMsg] = useState<string | null>(null)
-  const [showFullRange, setShowFullRange] = useState(false)
+  const [showFullRange, setShowFullRange] = useState(true)
   const scrollRef = useRef<HTMLDivElement>(null)
   const scrolledToToday = useRef(false)
 

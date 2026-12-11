@@ -80,9 +80,9 @@ describe('buildProgressLedgerRows', () => {
     expect(rows[1]).toMatchObject({ key: 'package:p1', startDate: null, finishDate: null, hasOwnWindow: false })
   })
 
-  it('clips the sheet to weeks around today unless the full range is requested', () => {
+  it('default sheet keeps the whole past plan; near view only trims far future days', () => {
     const days = ['2026-08-01', '2026-10-01', '2026-10-10', '2026-10-20', '2026-12-01']
-    expect(clipLedgerDays(days, '2026-10-10', false)).toEqual(['2026-10-01', '2026-10-10'])
+    expect(clipLedgerDays(days, '2026-10-10', false)).toEqual(['2026-08-01', '2026-10-01', '2026-10-10'])
     expect(clipLedgerDays(days, '2026-10-10', true)).toEqual(days)
   })
 
