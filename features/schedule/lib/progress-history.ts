@@ -16,7 +16,7 @@ async function fetchAll(supabase: SupabaseClient, table: string, idColumn: strin
   for (let from = 0; ; from += pageSize) {
     const { data, error } = await supabase
       .from(table)
-      .select(`${idColumn}, progress_date, percent_complete, created_at`)
+      .select(`${idColumn}, progress_date, percent_complete, created_at, source, batch_id, approved_at`)
       .eq('project_id', projectId)
       .order('progress_date', { ascending: true })
       .order('created_at', { ascending: true })
