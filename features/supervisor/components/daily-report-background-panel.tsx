@@ -74,11 +74,10 @@ const NO_DRAFTS: Record<string, number | null> = {}
 /** 0 = Saturday … 6 = Friday. */
 const siteWeekday = (iso: string) => (new Date(`${iso}T00:00:00Z`).getUTCDay() + 1) % 7
 
-/** Approved schedule window of this row only — never inherited from a parent. */
+/** Approved (planned) schedule window of this row only — never inherited from a parent. */
 function schedulePlanWindow(
-  row: Pick<ProgressLedgerRow, 'hasOwnWindow' | 'approvedStartDate' | 'approvedFinishDate' | 'startDate' | 'finishDate'>
+  row: Pick<ProgressLedgerRow, 'approvedStartDate' | 'approvedFinishDate' | 'startDate' | 'finishDate'>
 ): { start: string; finish: string } | null {
-  if (!row.hasOwnWindow) return null
   const start = row.approvedStartDate ?? row.startDate
   const finish = row.approvedFinishDate ?? row.finishDate
   if (!start || !finish) return null
@@ -223,7 +222,7 @@ export function DailyReportBackgroundPanel({ projectId, isAdmin = false }: { pro
   const plannedByActivity = useMemo(() => {
     const out = new Map<string, Map<string, PlannedDay>>()
     for (const row of rows) {
-      if (!row.activityId || !row.hasOwnWindow) continue
+      if (!row.activityId || !row.approvedStartDate || !row.approvedFinishDate) continue
       const approved = { start: row.approvedStartDate, finish: row.approvedFinishDate }
       out.set(row.activityId, segmentedPlannedProgress(windowSegments(forecastWindows, row.activityId, approved), isWorkday))
     }

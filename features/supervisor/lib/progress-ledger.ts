@@ -221,7 +221,7 @@ export function segmentedPlannedProgress(
 /** First and last project day from the schedule rows, widened to cover `extraDates` (reports, today). */
 export function ledgerDateRange(rows: ProgressLedgerRow[], extraDates: string[]): { from: string; to: string } | null {
   const dates = [
-    ...rows.flatMap((r) => [r.startDate, r.finishDate]).filter((d): d is string => !!d),
+    ...rows.flatMap((r) => [r.startDate, r.finishDate, r.approvedStartDate, r.approvedFinishDate]).filter((d): d is string => !!d),
     ...extraDates,
   ].sort()
   if (dates.length === 0) return null
