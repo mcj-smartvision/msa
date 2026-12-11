@@ -9,7 +9,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/shared/lib/supabase/server'
 import { loadRolePageData } from '@/shared/lib/dashboard/load-role-page'
-import { hasRoleDashboardAccess } from '@/features/schedule/lib/access'
+import { requireRolePageAccess } from '@/shared/lib/dashboard/role-page-guard'
 import { QcOfficeDrawingsPage } from '@/features/qc/components/qc-office-drawings-page'
 
 export default async function QcOfficeDrawingsRoute({
@@ -24,10 +24,10 @@ export default async function QcOfficeDrawingsRoute({
 
   if (!user?.email) redirect('/login')
 
-  const { context, activeProjectId } = await loadRolePageData(supabase, user.id, user.email)
+  const { context, activeProjectId, viewAs } = await loadRolePageData(supabase, user.id, user.email)
 
   if (context.isFirstLogin) redirect('/first-login')
-  if (!hasRoleDashboardAccess(context, 'qc')) redirect('/dashboard')
+  requireRolePageAccess(context, viewAs, '/dashboard/qc/drawings', { dashboard: 'qc' })
 
   return (
     <QcOfficeDrawingsPage

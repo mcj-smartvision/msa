@@ -3,13 +3,13 @@
  * @purpose کامپوننت UI — مسیرها و layout (page)
  * @safe-to-edit CAREFUL
  * @affects مسیرها و layout
- * @depends-on shared/lib/supabase/server, shared/lib/dashboard/load-role-page, features/schedule/lib/access, features/finance/components/accountant-native-app
+ * @depends-on shared/lib/supabase/server, shared/lib/dashboard/load-role-page, shared/lib/dashboard/role-page-guard, features/finance/components/accountant-native-app
  */
 
 import { redirect } from 'next/navigation'
 import { createClient } from '@/shared/lib/supabase/server'
 import { loadRolePageData } from '@/shared/lib/dashboard/load-role-page'
-import { hasRoleDashboardAccess } from '@/features/schedule/lib/access'
+import { requireRolePageAccess } from '@/shared/lib/dashboard/role-page-guard'
 import { AccountantNativeApp } from '@/features/finance/components/accountant-native-app'
 
 /** Android / mobile accountant shell — full financial dashboard over the internet. */
@@ -21,16 +21,14 @@ export default async function AccountantNativeAppPage() {
 
   if (!user?.email) redirect('/login?redirect=/accountant-app')
 
-  const { context, projectOptions, activeProjectId } = await loadRolePageData(
+  const { context, projectOptions, activeProjectId, viewAs } = await loadRolePageData(
     supabase,
     user.id,
     user.email
   )
 
   if (context.isFirstLogin) redirect('/first-login')
-  if (!hasRoleDashboardAccess(context, 'accountant') && !context.isSystemAdmin) {
-    redirect('/dashboard')
-  }
+  requireRolePageAccess(context, viewAs, '/accountant-app', { dashboard: 'accountant' })
 
   const canEdit =
     context.isSystemAdmin ||

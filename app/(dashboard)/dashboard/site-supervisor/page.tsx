@@ -3,13 +3,13 @@
  * @purpose کامپوننت UI — مسیرها و layout (page)
  * @safe-to-edit CAREFUL
  * @affects مسیرها و layout
- * @depends-on shared/lib/supabase/server, shared/lib/dashboard/load-role-page, features/schedule/lib/access, features/schedule/services/schedule, features/schedule/components/site-supervisor-dashboard
+ * @depends-on shared/lib/supabase/server, shared/lib/dashboard/load-role-page, shared/lib/dashboard/role-page-guard, features/schedule/services/schedule, features/schedule/components/site-supervisor-dashboard
  */
 
 import { redirect } from 'next/navigation'
 import { createClient } from '@/shared/lib/supabase/server'
 import { loadRolePageData } from '@/shared/lib/dashboard/load-role-page'
-import { hasRoleDashboardAccess } from '@/features/schedule/lib/access'
+import { requireRolePageAccess } from '@/shared/lib/dashboard/role-page-guard'
 import { fetchAllProjectTasks, fetchUnresolvedAlerts } from '@/features/schedule/services/schedule'
 import { SiteSupervisorDashboard } from '@/features/schedule/components/site-supervisor-dashboard'
 
@@ -25,14 +25,16 @@ export default async function SiteSupervisorPage({
 
   if (!user?.email) redirect('/login')
 
-  const { context, projectOptions, activeProjectId } = await loadRolePageData(
+  const { context, projectOptions, activeProjectId, viewAs } = await loadRolePageData(
     supabase,
     user.id,
     user.email
   )
 
   if (context.isFirstLogin) redirect('/first-login')
-  if (!hasRoleDashboardAccess(context, 'site-supervisor')) redirect('/dashboard')
+  requireRolePageAccess(context, viewAs, '/dashboard/site-supervisor', {
+    dashboard: 'site-supervisor',
+  })
 
   const [tasks, alerts] = activeProjectId
     ? await Promise.all([

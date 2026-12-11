@@ -9,7 +9,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/shared/lib/supabase/server'
 import { loadRolePageData } from '@/shared/lib/dashboard/load-role-page'
-import { hasRoleDashboardAccess } from '@/features/schedule/lib/access'
+import { requireRolePageAccess } from '@/shared/lib/dashboard/role-page-guard'
 import { PageHeader } from '@/features/admin/components/shared'
 import { PmSubcontractorsPageClient } from '@/features/project-manager/components/pm-subcontractors-page-client'
 import { PROJECT_MANAGER_PAGE_COPY } from '@/features/project-manager/config'
@@ -22,7 +22,7 @@ export default async function ProjectSubcontractorsPage() {
 
   if (!user?.email) redirect('/login')
 
-  const { context, projectOptions, activeProjectId } = await loadRolePageData(
+  const { context, projectOptions, activeProjectId, viewAs } = await loadRolePageData(
     supabase,
     user.id,
     user.email
@@ -30,12 +30,10 @@ export default async function ProjectSubcontractorsPage() {
 
   if (context.isFirstLogin) redirect('/first-login')
 
-  const canAccess =
-    context.isSystemAdmin ||
-    hasRoleDashboardAccess(context, 'project-manager') ||
-    context.positionKeys.includes('finance_admin')
-
-  if (!canAccess) redirect('/dashboard')
+  requireRolePageAccess(context, viewAs, '/project/subcontractors', {
+    dashboard: 'project-manager',
+    extra: context.positionKeys.includes('finance_admin'),
+  })
 
   return (
     <div className="space-y-6 max-w-4xl">

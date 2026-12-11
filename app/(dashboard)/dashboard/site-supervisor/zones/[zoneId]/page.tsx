@@ -3,13 +3,13 @@
  * @purpose کامپوننت UI — مسیرها و layout (page)
  * @safe-to-edit CAREFUL
  * @affects مسیرها و layout
- * @depends-on shared/lib/supabase/server, shared/lib/dashboard/load-role-page, features/schedule/lib/access, features/supervisor/components/zone-map-full-page
+ * @depends-on shared/lib/supabase/server, shared/lib/dashboard/load-role-page, shared/lib/dashboard/role-page-guard, features/supervisor/components/zone-map-full-page
  */
 
 import { redirect } from 'next/navigation'
 import { createClient } from '@/shared/lib/supabase/server'
 import { loadRolePageData } from '@/shared/lib/dashboard/load-role-page'
-import { hasRoleDashboardAccess } from '@/features/schedule/lib/access'
+import { requireRolePageAccess } from '@/shared/lib/dashboard/role-page-guard'
 import { ZoneMapFullPage } from '@/features/supervisor/components/zone-map-full-page'
 
 export default async function SiteSupervisorZoneMapPage({
@@ -24,10 +24,15 @@ export default async function SiteSupervisorZoneMapPage({
 
   if (!user?.email) redirect('/login')
 
-  const { context } = await loadRolePageData(supabase, user.id, user.email)
+  const { context, viewAs } = await loadRolePageData(supabase, user.id, user.email)
 
   if (context.isFirstLogin) redirect('/first-login')
-  if (!hasRoleDashboardAccess(context, 'site-supervisor')) redirect('/dashboard')
+  requireRolePageAccess(
+    context,
+    viewAs,
+    `/dashboard/site-supervisor/zones/${encodeURIComponent(params.zoneId)}`,
+    { dashboard: 'site-supervisor' }
+  )
 
   return <ZoneMapFullPage zoneId={params.zoneId} />
 }

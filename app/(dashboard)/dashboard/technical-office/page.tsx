@@ -10,7 +10,7 @@ import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/shared/lib/supabase/server'
 import { loadRolePageData } from '@/shared/lib/dashboard/load-role-page'
-import { hasRoleDashboardAccess } from '@/features/schedule/lib/access'
+import { requireRolePageAccess } from '@/shared/lib/dashboard/role-page-guard'
 import { TechnicalOfficeDashboard } from '@/features/technical-office/components/technical-office-dashboard'
 import { ScheduleSendSection } from '@/features/technical-office/components/schedule-send-section'
 import { COMMON_UI } from '@/shared/lib/i18n/common-ui'
@@ -37,14 +37,16 @@ export default async function TechnicalOfficePage({
 
   if (!user?.email) redirect('/login')
 
-  const { context, projectOptions, activeProjectId } = await loadRolePageData(
+  const { context, projectOptions, activeProjectId, viewAs } = await loadRolePageData(
     supabase,
     user.id,
     user.email
   )
 
   if (context.isFirstLogin) redirect('/first-login')
-  if (!hasRoleDashboardAccess(context, 'technical-office')) redirect('/dashboard')
+  requireRolePageAccess(context, viewAs, '/dashboard/technical-office', {
+    dashboard: 'technical-office',
+  })
 
   const resolvedProjectId = searchParams?.projectId ?? activeProjectId
 

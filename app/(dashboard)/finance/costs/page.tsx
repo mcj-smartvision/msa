@@ -9,7 +9,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/shared/lib/supabase/server'
 import { loadRolePageData } from '@/shared/lib/dashboard/load-role-page'
-import { hasRoleDashboardAccess } from '@/features/schedule/lib/access'
+import { requireRolePageAccess } from '@/shared/lib/dashboard/role-page-guard'
 import { CostsDashboard } from '@/features/finance/components/costs-dashboard'
 
 export default async function FinanceCostsPage() {
@@ -20,7 +20,7 @@ export default async function FinanceCostsPage() {
 
   if (!user?.email) redirect('/login')
 
-  const { context, projectOptions, activeProjectId } = await loadRolePageData(
+  const { context, projectOptions, activeProjectId, viewAs } = await loadRolePageData(
     supabase,
     user.id,
     user.email
@@ -28,12 +28,10 @@ export default async function FinanceCostsPage() {
 
   if (context.isFirstLogin) redirect('/first-login')
 
-  const canAccess =
-    context.isSystemAdmin ||
-    hasRoleDashboardAccess(context, 'accountant') ||
-    context.positionKeys.includes('project_manager')
-
-  if (!canAccess) redirect('/dashboard')
+  requireRolePageAccess(context, viewAs, '/finance/costs', {
+    dashboard: 'accountant',
+    extra: context.positionKeys.includes('project_manager'),
+  })
 
   const canEdit =
     context.isSystemAdmin || context.positionKeys.includes('project_accountant')

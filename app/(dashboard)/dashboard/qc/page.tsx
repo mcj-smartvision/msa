@@ -9,7 +9,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/shared/lib/supabase/server'
 import { loadRolePageData } from '@/shared/lib/dashboard/load-role-page'
-import { hasRoleDashboardAccess } from '@/features/schedule/lib/access'
+import { requireRolePageAccess } from '@/shared/lib/dashboard/role-page-guard'
 import { QcDashboard } from '@/features/qc/components/qc-dashboard'
 
 export default async function QcDashboardPage() {
@@ -20,14 +20,14 @@ export default async function QcDashboardPage() {
 
   if (!user?.email) redirect('/login')
 
-  const { context, projectOptions, activeProjectId } = await loadRolePageData(
+  const { context, projectOptions, activeProjectId, viewAs } = await loadRolePageData(
     supabase,
     user.id,
     user.email
   )
 
   if (context.isFirstLogin) redirect('/first-login')
-  if (!hasRoleDashboardAccess(context, 'qc')) redirect('/dashboard')
+  requireRolePageAccess(context, viewAs, '/dashboard/qc', { dashboard: 'qc' })
 
   return (
     <QcDashboard

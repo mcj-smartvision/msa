@@ -11,6 +11,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/shared/lib/supabase/server'
 import { loadRolePageData } from '@/shared/lib/dashboard/load-role-page'
 import { hasRoleDashboardAccess } from '@/features/schedule/lib/access'
+import { leavePositionPreview } from '@/shared/lib/dashboard/role-page-guard'
 import { getSiteRoleLabel } from '@/shared/lib/dashboard/roles'
 import { buildManagerNav, type ManagerNavModel } from '@/features/manager/lib/manager-nav'
 import { getManagerNavCopy } from '@/features/manager/lib/i18n/nav-copy'
@@ -44,7 +45,7 @@ export async function loadManagerPageProps(
 
   // The manager dashboard belongs to the admin, not to a previewed position: leave the preview
   // first, otherwise the previewed role has no manager access and the page bounces to /dashboard.
-  if (viewAs) redirect(`/api/admin/view-as?next=${encodeURIComponent(path)}`)
+  if (viewAs) leavePositionPreview(path)
 
   if (context.isFirstLogin) redirect('/first-login')
   if (!hasRoleDashboardAccess(context, 'manager')) redirect('/dashboard')
