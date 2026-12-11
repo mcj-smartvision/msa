@@ -48,6 +48,8 @@ reportedDays,
 type ReportedDayProgress,
 } from '@/features/supervisor/lib/weekly-activity-progress'
 import { cn } from '@/shared/lib/utils'
+import { anomaliesForEntry, anomalyColor } from '@/features/supervisor/lib/progress-anomalies'
+import type { Holiday } from '@/features/holidays/lib/types'
 import { CalcTraceProvider, CalcTraceTrigger } from '@/features/calc-trace/components/calc-trace'
 import type { CalcTraceMap } from '@/features/calc-trace/lib/types'
 import { activityProgressTrace, weightRollupTrace } from '@/features/supervisor/lib/supervisor-traces'
@@ -642,6 +644,15 @@ export function DailyReportBackgroundPanel({ projectId, isAdmin = false }: { pro
                           inWindow && isWorkday(d) && (d === plan.start || d === plan.finish) && 'bg-sky-200',
                           d === today && 'bg-amber-50',
                           showActual && sourceColorClass(cell?.source),
+                          showActual && anomalyColor(anomaliesForEntry({
+                            entries: history,
+                            activityId: row.activityId!,
+                            date: d,
+                            percent: cell?.cumulative ?? 0,
+                            previousPercent: row.activityId ? (previousPoint(savedCells.get(row.activityId!), d)?.cumulative ?? null) : null,
+                            isMilestone: /^مایلستون/.test(row.name),
+                            holidays: holidays as Holiday[],
+                          })),
                           showActual && 'font-semibold',
                           showActual && cell?.daily != null && cell.daily < 0 && 'text-red-600',
                           drafts[key] != null && 'bg-amber-200 font-bold text-amber-950 ring-1 ring-inset ring-amber-500',

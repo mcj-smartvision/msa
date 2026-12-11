@@ -118,10 +118,10 @@ export function PlannedConfirmPanel({ projectId }: { projectId: string }) {
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'ذخیره ناموفق بود')
-      setMessage(`ثبت شد: ${json.activities} فعالیت، ${json.rows} رکورد`)
       setSelected(new Set())
       setReplace(new Set())
       await load()
+      setMessage(`ثبت شد: ${json.activities} فعالیت، ${json.rows} رکورد`)
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'خطا')
     } finally {
@@ -147,12 +147,12 @@ export function PlannedConfirmPanel({ projectId }: { projectId: string }) {
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'ذخیره ناموفق بود')
-      setMessage(`ورود دستی ثبت شد: ${json.rows} رکورد`)
       setManualActivity('')
       setManualStart('')
       setManualFinish('')
       setManualDays([])
       await load()
+      setMessage(`ورود دستی ثبت شد: ${json.rows} رکورد`)
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'خطا')
     } finally {
@@ -171,8 +171,8 @@ export function PlannedConfirmPanel({ projectId }: { projectId: string }) {
       )
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'برگشت ناموفق بود')
-      setMessage(`برگشت داده شد: ${json.deleted} رکورد`)
       await load()
+      setMessage(`برگشت داده شد: ${json.deleted} رکورد`)
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'خطا')
     } finally {

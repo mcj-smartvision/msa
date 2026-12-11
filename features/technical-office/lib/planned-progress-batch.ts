@@ -226,20 +226,20 @@ async function insertRows(
   rows: Array<{ taskId: string; date: string; percent: number }>,
   source: 'planned_confirmed' | 'manual'
 ): Promise<number> {
-  const now = new Date().toISOString()
+  const baseTime = Date.now()
   let inserted = 0
   for (let start = 0; start < rows.length; start += INSERT_CHUNK) {
-    const chunk = rows.slice(start, start + INSERT_CHUNK).map((row) => ({
+    const chunk = rows.slice(start, start + INSERT_CHUNK).map((row, offset) => ({
       project_id: projectId,
       task_id: row.taskId,
       progress_date: row.date,
       percent_complete: round2(row.percent),
       created_by: userId,
-      created_at: now,
+      created_at: new Date(baseTime + (start + offset)).toISOString(),
       source,
       batch_id: batchId,
       approved_by: userId,
-      approved_at: now,
+      approved_at: new Date(baseTime).toISOString(),
     }))
     const { error } = await supabase.from('task_progress_updates').insert(chunk)
     if (error) throw new Error(error.message)
