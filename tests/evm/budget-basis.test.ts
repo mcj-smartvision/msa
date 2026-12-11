@@ -1,28 +1,73 @@
 import { describe, expect, it } from 'vitest'
-import { resolveActivityBudgets } from '@/features/evm/lib/metrics'
+import { resolveActivityBudgets, withManualBac, type EvmMetrics } from '@/features/evm/lib/metrics'
 
-describe('activity budgets — technical office cost first', () => {
-  it('uses the «هزینه» column when any activity has a cost (Noor leaf costs → BAC 3,000)', () => {
-    // Noor leaf rows (summary rows 350/250/700 are rollups and not items); the two wall packages
-    // split task 6's cost of 360 by their weights 11 : 6.
-    const costs = [550, 400, 95, 100, 50, 100, 100, 100, 150, (360 * 11) / 17, (360 * 6) / 17, 200, 100, 200, 400, 95, 0]
-    const items = costs.map((mspCost, i) => ({ mspCost, contractValue: 100 + i, weight: 1 }))
+describe('activity budgets — contract value only', () => {
+  it('uses quantity × unit price and never the schedule «هزینه» column', () => {
+    // The schedule's cost column (project_tasks.cost) is not a BAC source any more.
+    const items = [
+      { mspCost: 550, contractValue: 100, weight: 11 },
+      { mspCost: 400, contractValue: 60, weight: 6 },
+    ]
     const { basis, budgets } = resolveActivityBudgets(items, 5000)
-    expect(basis).toBe('technical_office_cost')
-    expect(budgets).toEqual(costs)
-    expect(budgets.reduce((s, b) => s + b, 0)).toBeCloseTo(3000, 9)
+    expect(basis).toBe('contract_value')
+    expect(budgets).toEqual([100, 60])
   })
 
-  it('falls back to quantity × unit price, then to the project budget by weight', () => {
-    expect(resolveActivityBudgets([{ mspCost: 0, contractValue: 40, weight: 1 }], 1000)).toEqual({ basis: 'contract_value', budgets: [40] })
+  it('falls back to the project budget by weight when nothing is priced', () => {
+    expect(resolveActivityBudgets([{ contractValue: 40, weight: 1 }], 1000)).toEqual({ basis: 'contract_value', budgets: [40] })
     expect(
       resolveActivityBudgets(
         [
-          { mspCost: 0, contractValue: 0, weight: 3 },
-          { mspCost: 0, contractValue: 0, weight: 1 },
+          { contractValue: 0, weight: 3 },
+          { contractValue: 0, weight: 1 },
         ],
         1000
       )
     ).toEqual({ basis: 'weighted_project_budget', budgets: [750, 250] })
+  })
+})
+
+describe('withManualBac — the manual BAC is the only budget source', () => {
+  const base = {
+    asOf: '2026-01-31',
+    budgetBasis: 'contract_value',
+    progressBasis: 'schedule_weight',
+    bac: 100,
+    pv: 10,
+    ev: 20,
+    evAmount: 20,
+    ac: 25,
+    sv: 10,
+    cv: -5,
+    spi: 1,
+    cpi: 0.8,
+    plannedPercent: 50,
+    earnedPercent: 60,
+    totalWeight: 100,
+    acBySource: { expense: 25, vendor_bill: 0, overhead: 0 },
+    activityCount: 2,
+  } as EvmMetrics
+
+  it('builds PV, EV, CPI and CV from the manual value', () => {
+    const m = withManualBac(base, 38_000_000_000)
+    expect(m.budgetBasis).toBe('manual_bac')
+    expect(m.bac).toBe(38_000_000_000)
+    expect(m.pv).toBeCloseTo(19_000_000_000, 6)
+    expect(m.ev).toBeCloseTo(22_800_000_000, 6)
+    expect(m.evAmount).toBeCloseTo(22_800_000_000, 6)
+    expect(m.cv).toBeCloseTo(22_800_000_000 - 25, 6)
+    expect(m.cpi).toBeCloseTo(22_800_000_000 / 25, 6)
+  })
+
+  it('shows no budget when BAC has not been entered', () => {
+    for (const empty of [null, undefined, 0, Number.NaN]) {
+      const m = withManualBac(base, empty as number | null | undefined)
+      expect(m.budgetBasis).toBe('none')
+      expect(m.bac).toBe(0)
+      expect(m.pv).toBe(0)
+      expect(m.ev).toBe(0)
+      expect(m.evAmount).toBe(0)
+      expect(m.cpi).toBeNull()
+    }
   })
 })

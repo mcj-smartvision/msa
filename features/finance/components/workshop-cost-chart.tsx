@@ -28,7 +28,8 @@ import { WORKSHOP_COST_CHART_COPY } from '@/features/finance/config'
 const LAYERS = [
   { key: 'overhead', label: WORKSHOP_COST_CHART_COPY.layerOverhead, color: '#f59e0b' },
   { key: 'contractor', label: WORKSHOP_COST_CHART_COPY.layerContractor, color: '#14b8a6' },
-  { key: 'purchases', label: WORKSHOP_COST_CHART_COPY.layerPurchases, color: '#6366f1' },
+  { key: 'purchasesConsumed', label: WORKSHOP_COST_CHART_COPY.layerPurchasesConsumed, color: '#6366f1' },
+  { key: 'materialsOnSite', label: WORKSHOP_COST_CHART_COPY.layerMaterialsOnSite, color: '#a5b4fc' },
 ] as const
 
 const LINES = [
@@ -57,6 +58,7 @@ function millions(value: number): string {
 }
 
 const BUDGET_SOURCE: Partial<Record<EvmBudgetBasis, string>> = {
+  manual_bac: WORKSHOP_COST_CHART_COPY.budgetManual,
   technical_office_cost: WORKSHOP_COST_CHART_COPY.budgetTechnicalOffice,
   contract_value: WORKSHOP_COST_CHART_COPY.budgetContractValue,
   weighted_project_budget: WORKSHOP_COST_CHART_COPY.budgetWeighted,

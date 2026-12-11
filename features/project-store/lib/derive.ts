@@ -6,7 +6,13 @@
  * @depends-on features/evm/lib/metrics, features/holidays/lib/work-calendar, features/manager/lib/cost-performance, features/manager/lib/progress-curve, features/schedule/lib/week-commitment-windows, features/supervisor/lib/daily-report-activities, features/supervisor/lib/weekly-activity-progress
  */
 
-import { breakdownActivities, computeEvmMetrics, plannedPercentAsOf, type EvmBudgetBasis } from '@/features/evm/lib/metrics'
+import {
+  breakdownActivities,
+  computeEvmMetrics,
+  plannedPercentAsOf,
+  withManualBac,
+  type EvmBudgetBasis,
+} from '@/features/evm/lib/metrics'
 import { siteWorkCalendar } from '@/features/holidays/lib/work-calendar'
 import { buildCostPerformance, type CostPerformance } from '@/features/manager/lib/cost-performance'
 import { scheduleForecast } from '@/features/manager/lib/progress-curve'
@@ -188,7 +194,10 @@ export function deriveEvmIndices(snapshot: ProjectSnapshot, byId: Record<string,
     // A never-reported package inherits its parent's percent in the daily report but keeps its own in EVM.
     return task && (task.last_report_date != null || task.unsynced) ? { ...a, physicalPercent: task.actual_progress } : a
   })
-  const metrics = computeEvmMetrics({ activities, costs: evm.costs, asOf: today, budgetBasis: evm.budgetBasis })
+  const metrics = withManualBac(
+    computeEvmMetrics({ activities, costs: evm.costs, asOf: today, budgetBasis: evm.budgetBasis }),
+    evm.bac
+  )
   const forecast = scheduleForecast(breakdownActivities(activities, today), metrics.earnedPercent, today)
   const cost = buildCostPerformance({ bac: metrics.bac, ev: metrics.evAmount, ac: metrics.ac, budgetBasis: metrics.budgetBasis })
   return {

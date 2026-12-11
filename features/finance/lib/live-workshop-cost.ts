@@ -73,7 +73,7 @@ export function jalaliMonthStartIso(todayIso: string): string | null {
   return `${start.gy}-${String(start.gm).padStart(2, '0')}-${String(start.gd).padStart(2, '0')}`
 }
 
-function jalaliMonthEndIso(todayIso: string): string | null {
+export function jalaliMonthEndIso(todayIso: string): string | null {
   const day = toIsoDateOnly(todayIso)
   if (!day) return null
   const [y, m, d] = day.split('-').map(Number)
@@ -263,7 +263,19 @@ export function buildLiveCostBreakdown(
     amount: month.amountToman,
     note: 'ماه بسته — مبلغ ثبت‌شده همان ماه',
   }))
-  if (accrued.estimated > 0 && currentStart && currentEnd) {
+  const currentMonthRecorded = months.find(
+    (m) => currentStart && currentEnd && (m.startIso === currentStart || (m.startIso >= currentStart && m.startIso <= currentEnd))
+  )
+  if (currentMonthRecorded && currentMonthRecorded.amountToman > 0) {
+    rows.push({
+      id: 'oh-current',
+      kind: 'overhead-exact',
+      title: `بالاسری ${currentMonthRecorded.label}`,
+      source: 'جدول هزینه بالاسری کارگاه',
+      amount: currentMonthRecorded.amountToman,
+      note: 'ماه جاری — مبلغ ثبت‌شده',
+    })
+  } else if (accrued.estimated > 0 && currentStart && currentEnd) {
     const elapsed = inclusiveDayCount(currentStart, today)
     const length = inclusiveDayCount(currentStart, currentEnd)
     rows.push({

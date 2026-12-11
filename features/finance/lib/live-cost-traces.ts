@@ -9,7 +9,7 @@
 import type { EvmBudgetBasis } from '@/features/evm/lib/metrics'
 import { faNumber } from '@/features/manager/lib/format'
 import { WBS_BASIS_LABEL } from '@/features/manager/lib/cost-estimate'
-import { makeTrace, traceInput, v, warnBacScope } from '@/features/calc-trace/lib/build'
+import { makeTrace, traceInput, v } from '@/features/calc-trace/lib/build'
 import type { CalcTraceMap } from '@/features/calc-trace/lib/types'
 import type { LiveWorkshopCostModel } from './live-workshop-cost'
 import type { CostCurvePoint } from './workshop-cost-curve'
@@ -71,10 +71,7 @@ export function buildLiveCostTraces(input: {
       traceInput('pv', 'PV امروز (برای مقایسه)', today?.planned ?? null, 'toman', { table: WBS_TABLE, column: 'baseline × physical_weight' }),
     ],
     warnings: [
-      warnBacScope({
-        bacIsWbsOnly: input.budgetBasis === 'technical_office_cost' || input.budgetBasis === 'contract_value',
-        acOverhead: model.overhead,
-      }),
+      null,
     ],
   })
 

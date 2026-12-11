@@ -181,8 +181,8 @@ function Headline({ data }: { data: CostEstimateOverview }) {
         <Figure
           label={ESTIMATE_COPY.bacTotal}
           metrics={['estimate.bac_total']}
-          value={data.bacEntered ? toman(data.bac.bacTotal) : '—'}
-          hint={data.record ? ESTIMATE_COPY.bacHint(toman(data.bac.bacBase), toman(data.bac.riskReserve)) : ESTIMATE_COPY.notSaved}
+          value={data.bacEntered ? toman(data.bac.bacTotal) : ESTIMATE_COPY.bacMissing}
+          hint={data.bacEntered ? ESTIMATE_COPY.bacManualHint : 'BAC دستی را در تنظیمات مالی ثبت کنید'}
           tone="orange"
         />
         <Figure metrics={['estimate.cpi', 'estimate.cv']} label={ESTIMATE_COPY.ac} value={toman(data.actual.total)} hint={ESTIMATE_COPY.acHint} />
@@ -665,7 +665,9 @@ function SettingsSection({
 
 function BacSection({ data }: { data: CostEstimateOverview }) {
   const [showRows, setShowRows] = useState(false)
-  const { bac, direct } = data
+  // The table is the helper suggestion from WBS + settings; the live BAC is the manual value.
+  const bac = data.suggestedBac ?? data.bac
+  const { direct } = data
   return (
     <SectionCard
       title={ESTIMATE_COPY.bacTitle}
@@ -1006,7 +1008,17 @@ export function CostEstimateView({
   loading: boolean
 }) {
   const { data, setData, loading, error, reload } = useCostEstimate(projectId)
-  const [bacHistory, setBacHistory] = useState<Array<{ id: string; oldValue: number | null; newValue: number; reason: string; changedBy: string | null; changedAt: string | null }>>([])
+  const [bacHistory, setBacHistory] = useState<
+    Array<{
+      id: string
+      oldValue: number | null
+      newValue: number
+      reason: string
+      changedBy: string | null
+      changedByName: string | null
+      changedAt: string | null
+    }>
+  >([])
   useEffect(() => {
     if (!projectId) return
     void fetch(`/api/manager/cost-estimate/history?projectId=${encodeURIComponent(projectId)}`, { cache: 'no-store' })
@@ -1066,6 +1078,7 @@ export function CostEstimateView({
                   <span className="tabular-nums">{h.oldValue == null ? '—' : toman(h.oldValue)} → {toman(h.newValue)}</span>
                   <span className="text-slate-500">{h.changedAt ? jalaliDateTime(h.changedAt) : ''}</span>
                 </div>
+                <p className="mt-1 text-slate-500">{`تغییردهنده: ${h.changedByName ?? h.changedBy ?? 'ثبت نشده'}`}</p>
                 <p className="mt-1 text-slate-600">{h.reason}</p>
               </li>
             ))}

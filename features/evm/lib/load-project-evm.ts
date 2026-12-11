@@ -32,6 +32,7 @@ import {
 breakdownActivities,
 computeEvmMetrics,
 resolveActivityBudgets,
+withManualBac,
 type EvmActivity,
 type EvmActivityBreakdown,
 type EvmCostEntry,
@@ -77,6 +78,8 @@ export interface ProjectEvmSnapshot {
   }
   rag: RagResult
   projectBudget: number | null
+  /** The manual BAC from the estimate page; the only budget source. Null = «ثبت نشده». */
+  manualBac: number | null
   /** Weight-consistency problems found while resolving leaf weights; the numbers are still computed. */
   weightIssues: WeightIssue[]
   /** Leaf activities with a schedule weight or a budget (rows behind PV/EV/SPI and the cost EV). */
@@ -122,12 +125,6 @@ function packageBaselineDates(
   const start = toIsoDateOnly((pkg.start_date as string) ?? null)
   const finish = toIsoDateOnly((pkg.finish_date as string) ?? null)
   return { start: start ?? finish, finish: finish ?? start }
-}
-
-/** «هزینه» column of the technical office schedule (MSP Cost, Toman). Summary rows are rollups and never read. */
-function taskCost(row: Row | undefined): number {
-  const cost = Number(row?.cost)
-  return Number.isFinite(cost) && cost > 0 ? cost : 0
 }
 
 function taskWeight(row: Row | undefined): number {
@@ -195,35 +192,9 @@ export function buildActivities(
   const packagesById = new Map(packages.map((p) => [String(p.id), p]))
   const packageWeights = resolvePackageWeights(packages, tasksById)
 
-  const items: Array<Omit<EvmActivity, 'budget'> & EvmActivitySource & { contractValue: number; mspCost: number }> =
-    []
+  const items: Array<Omit<EvmActivity, 'budget'> & EvmActivitySource & { contractValue: number }> = []
 
   const leafPackages = packages.filter((row) => isLeafPackage(row, packages))
-  const rootTaskOf = (pkg: Row): string | null => {
-    const seen = new Set<string>()
-    let current: Row | undefined = pkg
-    while (current && !seen.has(String(current.id))) {
-      seen.add(String(current.id))
-      if (current.project_task_id) return String(current.project_task_id)
-      current = current.parent_package_id ? packagesById.get(String(current.parent_package_id)) : undefined
-    }
-    return null
-  }
-  const packageGroups = new Map<string, Row[]>()
-  for (const pkg of leafPackages) {
-    const taskId = rootTaskOf(pkg)
-    if (taskId) packageGroups.set(taskId, [...(packageGroups.get(taskId) ?? []), pkg])
-  }
-  /** A task's technical-office cost is split over its leaf packages by their resolved weight (equally if unweighted). */
-  const packageCost = (pkg: Row): number => {
-    const taskId = rootTaskOf(pkg)
-    const group = taskId ? packageGroups.get(taskId) ?? [] : []
-    const cost = taskCost(taskId ? tasksById.get(taskId) : undefined)
-    if (!(cost > 0) || group.length === 0) return 0
-    const weightOf = (p: Row) => packageWeights.weights.get(String(p.id)) ?? 0
-    const groupWeight = group.reduce((s, p) => s + weightOf(p), 0)
-    return groupWeight > 0 ? (cost * weightOf(pkg)) / groupWeight : cost / group.length
-  }
 
   for (const row of tasks) {
     if (!isLeafTask(row, tasks, packages)) continue
@@ -241,7 +212,6 @@ export function buildActivities(
       quantity,
       unitPrice,
       contractValue: quantity * unitPrice,
-      mspCost: taskCost(row),
       weight: taskWeight(row),
     })
   }
@@ -265,7 +235,6 @@ export function buildActivities(
       quantity,
       unitPrice,
       contractValue: quantity * unitPrice,
-      mspCost: packageCost(row),
       weight: packageWeights.weights.get(String(row.id)) ?? 0,
     })
   }
@@ -284,7 +253,7 @@ export function buildActivities(
   return {
     weightIssues,
     basis,
-    activities: items.map(({ contractValue: _c, mspCost: _m, ...item }, index) => ({
+    activities: items.map(({ contractValue: _c, ...item }, index) => ({
       ...item,
       budget: budgets[index] ?? 0,
     })),
@@ -431,13 +400,18 @@ export async function loadProjectEvm(
   projectId: string,
   options: { asOf: string; today: string; locale?: 'fa' | 'en' | 'de' }
 ): Promise<ProjectEvmSnapshot> {
-  const [tasks, packages, project] = await Promise.all([
+  const [tasks, packages, project, estimate] = await Promise.all([
     optionalRows(service.from('project_tasks').select('*').eq('project_id', projectId)),
     optionalRows(service.from('workshop_packages').select('*').eq('project_id', projectId)),
     service.from('projects').select('budget').eq('id', projectId).maybeSingle(),
+    optionalRows(
+      service.from('project_cost_estimates').select('bac_value').eq('project_id', projectId).limit(1)
+    ),
   ])
 
   const projectBudget = project.data?.budget != null ? Number(project.data.budget) : null
+  const manualBacRaw = estimate.find((row) => row.bac_value != null)?.bac_value
+  const manualBac = manualBacRaw != null && Number(manualBacRaw) > 0 ? Number(manualBacRaw) : null
   const { activities, basis, weightIssues } = buildActivities(tasks, packages, projectBudget)
   logWeightIssues(`project ${projectId}`, weightIssues)
 
@@ -446,12 +420,15 @@ export async function loadProjectEvm(
     loadFloatHealth(service, projectId),
   ])
 
-  const metrics = computeEvmMetrics({
-    activities,
-    costs,
-    asOf: options.asOf,
-    budgetBasis: basis,
-  })
+  const metrics = withManualBac(
+    computeEvmMetrics({
+      activities,
+      costs,
+      asOf: options.asOf,
+      budgetBasis: basis,
+    }),
+    manualBac
+  )
 
   const rag = evaluateRagStatus(
     {
@@ -482,6 +459,7 @@ export async function loadProjectEvm(
     },
     rag,
     projectBudget,
+    manualBac: metrics.budgetBasis === 'manual_bac' ? metrics.bac : null,
     weightIssues,
     activities: breakdownActivities(
       activities.filter((a) => a.budget > 0 || a.weight > 0),

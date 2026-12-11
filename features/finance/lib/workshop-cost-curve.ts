@@ -19,6 +19,7 @@ import {
   closedOverheadMonths,
   contractorExecutedAsOf,
   jalaliMonthStartIso,
+  jalaliMonthEndIso,
   progressPercentAsOf,
   purchasesAsOf,
   type ContractorActivityCost,
@@ -42,6 +43,8 @@ export type CostCurvePoint = {
   overhead: number | null
   contractor: number | null
   purchases: number | null
+  purchasesConsumed: number | null
+  materialsOnSite: number | null
   total: number | null
   /** BAC × weighted planned % (same basis as the EVM dashboard); null without a budget. */
   planned: number | null
@@ -70,6 +73,36 @@ export type ItemCostModel = {
   unallocatedOverhead: number
   /** Purchased but not yet built in (allocated − consumed, plus shares of removed items). */
   materialsOnSite: number
+}
+
+/** Consumed (built-in) purchases up to a date: each bought purchase's allocated share times the item's progress on that date. */
+function consumedPurchasesOn(
+  purchases: Array<{ date: string; amount: number; allocations?: Array<{ taskId: string | null; sharePercent: number }> }>,
+  activities: CostActivity[],
+  dateIso: string,
+  today: string
+): number {
+  const asOf = toIsoDateOnly(dateIso)
+  if (!asOf) return 0
+  const byId = new Map(activities.map((a) => [a.id, a]))
+  let consumed = 0
+  for (const purchase of purchases) {
+    const pDate = toIsoDateOnly(purchase.date)
+    if (!pDate || pDate > asOf) continue
+    const allocations = purchase.allocations && purchase.allocations.length > 0 ? purchase.allocations : []
+    if (allocations.length === 0) continue
+    let left = purchase.amount
+    allocations.forEach((allocation, i) => {
+      const share =
+        i === allocations.length - 1 ? left : Math.round((purchase.amount * allocation.sharePercent) / 100)
+      left -= share
+      const row = allocation.taskId ? byId.get(allocation.taskId) : undefined
+      if (!row) return
+      const pct = progressPercentAsOf(row, dateIso, today)
+      consumed += share * (pct / 100)
+    })
+  }
+  return round(consumed)
 }
 
 const DAY_MS = 86_400_000
@@ -106,7 +139,16 @@ export function overheadAccruedOn(months: OverheadMonthAmount[], dateIso: string
     const length = dayCount(m.startIso, m.endIso)
     return length > 0 ? sum + (m.amountToman * dayCount(m.startIso, dateIso)) / length : sum
   }, 0)
-  return round(closed + accrueOverheadAsOf(months, dateIso, today).estimated)
+  const currentStart = jalaliMonthStartIso(today)
+  const currentEnd = jalaliMonthEndIso(today)
+  let currentRecorded = 0
+  if (currentStart && currentEnd && dateIso >= currentStart) {
+    const currentMonth = months.find(
+      (m) => m.startIso === currentStart || (m.startIso >= currentStart && m.startIso <= currentEnd)
+    )
+    if (currentMonth && currentMonth.amountToman > 0) currentRecorded = currentMonth.amountToman
+  }
+  return round(closed + currentRecorded + accrueOverheadAsOf(months, dateIso, today).estimated)
 }
 
 /** Weighted planned and earned percent on a date, earned read from the progress history. */
@@ -136,8 +178,10 @@ function weightedPercentsOn(
 export function buildCostCurve(input: {
   overheadMonths: OverheadMonthAmount[]
   activities: CostActivity[]
-  purchases: Array<{ date: string; amount: number }>
+  purchases: Array<{ date: string; amount: number; allocations?: Array<{ taskId: string | null; sharePercent: number }> }>
   todayIso: string
+  /** Manual BAC. Omitted = activity budgets (tests only); null = no BAC, so no PV/EV line. */
+  bac?: number | null
 }): CostCurvePoint[] {
   const today = toIsoDateOnly(input.todayIso)
   if (!today) return []
@@ -149,7 +193,8 @@ export function buildCostCurve(input: {
   ])
   if (!start || start > today) return []
   const planEnd = maxDate([today, ...input.activities.map((a) => a.baselineFinish)]) ?? today
-  const bac = input.activities.reduce((sum, a) => sum + Math.max(0, Number(a.budget) || 0), 0)
+  const activityBudgets = input.activities.reduce((sum, a) => sum + Math.max(0, Number(a.budget) || 0), 0)
+  const bac = input.bac === undefined ? activityBudgets : Math.max(0, Number(input.bac) || 0)
 
   const dates: string[] = []
   for (let d = start; d < today; d = addDays(d, 7)) dates.push(d)
@@ -166,6 +211,8 @@ export function buildCostCurve(input: {
       overhead: null,
       contractor: null,
       purchases: null,
+      purchasesConsumed: null,
+      materialsOnSite: null,
       total: null,
       planned: percents ? round((bac * percents.planned) / 100) : null,
       earned: percents && past ? round((bac * percents.earned) / 100) : null,
@@ -174,6 +221,8 @@ export function buildCostCurve(input: {
     point.overhead = overheadAccruedOn(input.overheadMonths, date, today)
     point.contractor = contractorExecutedAsOf(input.activities, date, today)
     point.purchases = purchasesAsOf(input.purchases, date)
+    point.purchasesConsumed = consumedPurchasesOn(input.purchases, input.activities, date, today)
+    point.materialsOnSite = round(point.purchases - point.purchasesConsumed)
     point.total = round(point.overhead + point.contractor + point.purchases)
     return point
   })
@@ -190,8 +239,16 @@ function accruedOverheadPeriods(
     amount: m.amountToman,
   }))
   const currentStart = jalaliMonthStartIso(today)
-  const estimated = accrueOverheadAsOf(months, today, today).estimated
-  if (currentStart && estimated > 0) periods.push({ startIso: currentStart, endIso: today, amount: estimated })
+  const currentEnd = jalaliMonthEndIso(today)
+  const currentMonth = currentStart && currentEnd
+    ? months.find((m) => m.startIso === currentStart || (m.startIso >= currentStart && m.startIso <= currentEnd))
+    : undefined
+  if (currentStart && currentMonth && currentMonth.amountToman > 0) {
+    periods.push({ startIso: currentStart, endIso: today, amount: currentMonth.amountToman })
+  } else {
+    const estimated = accrueOverheadAsOf(months, today, today).estimated
+    if (currentStart && estimated > 0) periods.push({ startIso: currentStart, endIso: today, amount: estimated })
+  }
   return periods
 }
 

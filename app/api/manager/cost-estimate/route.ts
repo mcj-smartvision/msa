@@ -189,7 +189,8 @@ export async function PUT(request: NextRequest) {
       updated_at: now,
     }
     if (bacColumnsPresent) {
-      upsertRow.bac_source = body?.bacSource === 'calculated' ? 'calculated' : 'manual'
+      // BAC is always the manual value; there is no calculated fallback.
+      upsertRow.bac_source = 'manual'
       upsertRow.bac_changed_by = user.id
       upsertRow.bac_changed_at = now
       // Freeze initial BAC on first registration.

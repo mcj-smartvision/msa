@@ -36,12 +36,27 @@ export async function GET(request: NextRequest) {
       throw new SiteOpsError('VALIDATION', error.message)
     }
 
-    const items = (data ?? []).map((r: Record<string, unknown>) => ({
+    const rows = (data ?? []) as Array<Record<string, unknown>>
+    const userIds = [...new Set(rows.map((r) => (r.changed_by == null ? null : String(r.changed_by))).filter((id): id is string => !!id))]
+    const names = new Map<string, string>()
+    if (userIds.length > 0) {
+      const { data: profiles } = await service
+        .from('profiles')
+        .select('id, full_name, name, email')
+        .in('id', userIds)
+      for (const p of (profiles ?? []) as Array<Record<string, unknown>>) {
+        const label = p.full_name ?? p.name ?? p.email
+        if (label != null) names.set(String(p.id), String(label))
+      }
+    }
+
+    const items = rows.map((r) => ({
       id: String(r.id),
       oldValue: r.old_value == null ? null : Number(r.old_value),
       newValue: Number(r.new_value),
       reason: String(r.reason ?? ''),
       changedBy: r.changed_by == null ? null : String(r.changed_by),
+      changedByName: r.changed_by == null ? null : names.get(String(r.changed_by)) ?? null,
       changedAt: r.changed_at == null ? null : String(r.changed_at),
     }))
 

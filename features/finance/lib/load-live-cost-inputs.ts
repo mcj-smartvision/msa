@@ -18,13 +18,7 @@ import type { EmployerPurchase } from '@/features/finance/lib/employer-purchases
 import { loadOverheadMonths } from '@/features/finance/lib/overhead-months'
 import type { OverheadMonthAmount } from '@/features/finance/lib/live-workshop-cost'
 import type { CostActivity } from '@/features/finance/lib/workshop-cost-curve'
-import {
-  EMPTY_ESTIMATE,
-  estimateFromRow,
-  buildBac,
-  wbsDirectCost,
-} from '@/features/manager/lib/cost-estimate'
-import type { WbsBudgetRow } from '@/features/manager/lib/cost-estimate'
+import { estimateFromRow } from '@/features/manager/lib/cost-estimate'
 
 type Row = Record<string, unknown>
 
@@ -41,7 +35,7 @@ export interface LiveCostInputs {
   overheadMonths: OverheadMonthAmount[]
   /** Overhead months, or zero-amount Jalali months from the project start when none are recorded. */
   months: OverheadMonthAmount[]
-  /** BAC from the estimate page (manual or calculated); null when unavailable. */
+  /** The manual BAC from the estimate page; null when the manager has not entered one. */
   estimateBac: number | null
 }
 
@@ -107,27 +101,12 @@ export async function loadLiveCostInputs(
   const projectBudget = project.data?.budget != null ? Number(project.data.budget) : null
   const evm = buildEvmActivities(taskRows, packageRows, projectBudget)
 
-  // BAC from the estimate page (manual or calculated), falling back to the WBS-based value.
+  // BAC is the manual value from the estimate page only. No BAC → no PV/EV line.
   let estimateBac: number | null = null
   try {
     const estimateRow = estimateRes?.data ? estimateFromRow(estimateRes.data as Record<string, unknown>) : null
-    const settings = estimateRow ?? EMPTY_ESTIMATE
-    const wbsRows = evm.activities.map((a) => ({
-      id: a.id,
-      kind: a.kind,
-      wbs: a.wbs,
-      name: a.name,
-      quantity: a.quantity,
-      unitPrice: a.unitPrice,
-      budget: a.budget,
-      weight: a.weight,
-    }))
-    const direct = wbsDirectCost(evm.basis, wbsRows)
-    const bacModel = buildBac(settings, direct)
     const storedBac = estimateRow?.bacValue ?? null
-    const bacEntered = estimateRow != null && storedBac != null && storedBac > 0
-    estimateBac = bacEntered ? (storedBac as number) : bacModel.bacTotal
-    if (!(estimateBac && estimateBac > 0)) estimateBac = null
+    estimateBac = storedBac != null && storedBac > 0 ? storedBac : null
   } catch {
     estimateBac = null
   }

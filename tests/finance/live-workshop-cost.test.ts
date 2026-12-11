@@ -16,7 +16,7 @@ const months = [
     startIso: '2026-04-21',
     endIso: '2026-05-21',
     label: 'اردیبهشت 1405',
-    amountToman: 200_000_000,
+    amountToman: 0,
   },
 ]
 

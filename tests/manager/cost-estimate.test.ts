@@ -166,10 +166,19 @@ describe('status and incomplete data', () => {
     expect(issues.some((i) => i.message.includes('ارزش قرارداد'))).toBe(true)
   })
 
-  it('flags a contract-price stand-in for the direct cost', () => {
+  it('does not flag a contract value as an incomplete estimate (BAC is manual)', () => {
     const d = wbsDirectCost('contract_value', [row('1', 100)])
     const issues = estimateIssues(settings(), d, buildBac(settings(), d))
-    expect(issues.some((i) => i.message.includes('قیمت قراردادی'))).toBe(true)
+    expect(issues.some((i) => i.message.includes('قیمت قراردادی'))).toBe(false)
+  })
+
+  it('warns when the manual BAC is below Σ(quantity × unit price)', () => {
+    const d = wbsDirectCost('contract_value', [row('1', 100)])
+    expect(d.contractValueTotal).toBeGreaterThan(0)
+    const low = estimateIssues({ ...settings(), bacValue: d.contractValueTotal - 1 }, d, buildBac(settings(), d))
+    expect(low.some((i) => i.message.includes('کمتر است'))).toBe(true)
+    const high = estimateIssues({ ...settings(), bacValue: d.contractValueTotal + 1 }, d, buildBac(settings(), d))
+    expect(high.some((i) => i.message.includes('کمتر است'))).toBe(false)
   })
 })
 

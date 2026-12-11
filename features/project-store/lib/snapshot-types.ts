@@ -21,6 +21,8 @@ export interface ProjectSnapshotEvm {
   /** Cost records up to today that sum to AC. */
   costs: EvmCostEntry[]
   budgetBasis: EvmBudgetBasis
+  /** Manual BAC from the estimate page; null = «ثبت نشده». */
+  bac: number | null
 }
 
 /** Everything the project store derives its tasks and indices from, in one response. */

@@ -15,7 +15,6 @@ import {
   progressGapTrace,
   traceInput,
   v,
-  warnBacScope,
   warnCpiLow,
   warnEacBelowAc,
   warnUniformPv,
@@ -38,6 +37,7 @@ import {
 const WBS_TABLE = 'project_tasks / workshop_packages'
 
 const BUDGET_COLUMN: Record<EvmBudgetBasis, string | null> = {
+  manual_bac: 'bac_value',
   technical_office_cost: 'cost',
   contract_value: 'quantity × unit_price',
   weighted_project_budget: 'projects.budget × physical_weight',
@@ -95,14 +95,14 @@ export function buildHomeTraces(input: {
   const m = snapshot.metrics
   const basis = m.budgetBasis
   const costReady = basis !== 'none' && m.ac > 0
-  const scope = warnBacScope({ bacIsWbsOnly: isWbsBudget(basis), acOverhead: m.acBySource.overhead })
+  const scope = null
 
-  const bacIn = traceInput('bac', 'BAC — جمع بودجهٔ فعالیت‌ها', m.bac, 'toman', {
-    table: basis === 'weighted_project_budget' ? 'projects' : WBS_TABLE,
+  const bacIn = traceInput('bac', basis === 'manual_bac' ? 'BAC — مقدار دستی ثبت‌شده' : 'BAC — جمع بودجهٔ فعالیت‌ها', m.bac, 'toman', {
+    table: basis === 'weighted_project_budget' ? 'projects' : basis === 'manual_bac' ? EST_TABLE : WBS_TABLE,
     column: BUDGET_COLUMN[basis],
     note: WBS_BASIS_LABEL[basis],
   })
-  const evIn = traceInput('ev', 'EV — Σ(بودجهٔ فعالیت × درصد فیزیکی)', m.evAmount, 'toman', {
+  const evIn = traceInput('ev', 'EV — BAC × درصد کسب‌شدهٔ وزنی', m.evAmount, 'toman', {
     table: WBS_TABLE,
     column: 'percent_complete',
     note: `${faNumber(m.activityCount)} فعالیت برگ`,
@@ -129,7 +129,7 @@ export function buildHomeTraces(input: {
   const eac = costReady && cpi != null && cpi > 0 ? m.bac / cpi : null
   const etc = eac != null ? eac - m.ac : null
   const cv = costReady ? m.evAmount - m.ac : null
-  const notReady = basis === 'none' ? 'بودجهٔ فعالیت‌ها ثبت نشده' : 'هزینهٔ واقعی (AC) صفر است'
+  const notReady = basis === 'none' ? 'BAC ثبت نشده است' : 'هزینهٔ واقعی (AC) صفر است'
   const traces: CalcTraceMap = {}
 
   traces['home.cpi'] = makeTrace({
@@ -196,7 +196,7 @@ export function buildHomeTraces(input: {
     formula: 'SV = EV − PV = BAC × (درصد کسب‌شده − درصد برنامه‌ای)',
     formulaHuman:
       basis === 'none'
-        ? 'قابل محاسبه نیست: بودجهٔ فعالیت‌ها ثبت نشده'
+        ? 'قابل محاسبه نیست: BAC ثبت نشده است'
         : `${v(m.ev, 'toman')} − ${v(m.pv, 'toman')} = ${v(m.sv, 'toman')}`,
     inputs: [
       traceInput('pv', 'PV = BAC × درصد برنامه‌ای', m.pv, 'toman', { table: null }),
@@ -358,9 +358,7 @@ export function buildEstimateTraces(input: {
 
   /* EVM on BAC base and the live AC model */
   const overheadPlanned = bac.components.find((c) => c.key === 'overhead')
-  const bacIsWbsOnly = !(overheadPlanned?.included) && !settings.overheadInWbs
-  const acOverhead = actual.parts.find((p) => p.key === 'overhead')?.amount ?? 0
-  const scope = warnBacScope({ bacIsWbsOnly, acOverhead })
+  const scope = null
   const acIn = traceInput('ac', 'AC — هزینهٔ واقعی تا امروز (مدل «هزینه تا این لحظه»)', actual.total, 'toman', { table: null, note: 'جمع ردیف‌های AC' })
   const acParts = actual.parts.map((p) =>
     traceInput(`ac-${p.key}`, `AC: ${p.label}`, p.amount, 'toman', {

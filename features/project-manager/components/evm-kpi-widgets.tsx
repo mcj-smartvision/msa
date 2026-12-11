@@ -78,6 +78,7 @@ export function EvmKpiWidgets({
   const acHelp = (Object.keys(COST_SOURCE_LABEL) as EvmCostSource[])
     .map((key) => `${COST_SOURCE_LABEL[key]}: ${formatToman(metrics.acBySource[key])}`)
     .join('\n')
+  const hasBac = metrics.budgetBasis !== 'none' && metrics.bac > 0
 
   return (
     <div className="space-y-3">
@@ -117,19 +118,20 @@ export function EvmKpiWidgets({
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {/* PV and EV come only from the manual BAC; without it there is no budget to show. */}
         <KpiCard
           title={C.pvTitle}
-          value={formatAmount(metrics.pv)}
-          unit={C.toman}
+          value={hasBac ? formatAmount(metrics.pv) : 'ثبت نشده'}
+          unit={hasBac ? C.toman : undefined}
           valueClassName="text-lg"
-          caption={C.fromBac(formatToman(metrics.bac))}
+          caption={hasBac ? C.fromBac(formatToman(metrics.bac)) : 'BAC ثبت نشده است'}
         />
         <KpiCard
           title={C.evTitle}
-          value={formatAmount(metrics.ev)}
-          unit={C.toman}
+          value={hasBac ? formatAmount(metrics.ev) : 'ثبت نشده'}
+          unit={hasBac ? C.toman : undefined}
           valueClassName="text-lg"
-          caption={C.svCaption(formatToman(metrics.sv))}
+          caption={hasBac ? C.svCaption(formatToman(metrics.sv)) : 'BAC ثبت نشده است'}
         />
         <KpiCard
           title={C.acTitle}

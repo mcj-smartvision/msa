@@ -13,8 +13,16 @@ export type EvmCostSource = 'expense' | 'vendor_bill' | 'overhead'
 
 export const EVM_COST_SOURCES: readonly EvmCostSource[] = ['expense', 'vendor_bill', 'overhead']
 
-/** Budget basis used for BAC: priced schedule lines, or project budget spread by MSP weight. */
-export type EvmBudgetBasis = 'technical_office_cost' | 'contract_value' | 'weighted_project_budget' | 'none'
+/**
+ * Budget basis used for BAC. `manual_bac` is the only live source: the BAC the project manager
+ * enters on the estimate page. The others remain for legacy callers and tests, never as a fallback.
+ */
+export type EvmBudgetBasis =
+  | 'manual_bac'
+  | 'technical_office_cost'
+  | 'contract_value'
+  | 'weighted_project_budget'
+  | 'none'
 
 export interface EvmActivity {
   id: string
@@ -158,21 +166,13 @@ export function computeActualCost(
 }
 
 /**
- * Per-activity budgets. The technical office's activity cost (MSP Cost column) wins; then priced
- * lines (quantity × unit price); when neither exists, the project budget is spread by MSP weight
- * so SPI still works.
+ * Per-activity budgets for display (contract value), then the project budget spread by weight. The
+ * schedule's «هزینه» column (project_tasks.cost) is never a BAC source.
  */
-export function resolveActivityBudgets<T extends { contractValue: number; weight: number; mspCost?: number }>(
+export function resolveActivityBudgets<T extends { contractValue: number; weight: number }>(
   items: T[],
   projectBudget: number | null
 ): { basis: EvmBudgetBasis; budgets: number[] } {
-  const costed = items.reduce((sum, item) => sum + Math.max(0, finite(item.mspCost)), 0)
-  if (costed > 0) {
-    return {
-      basis: 'technical_office_cost',
-      budgets: items.map((item) => Math.max(0, finite(item.mspCost))),
-    }
-  }
   const priced = items.reduce((sum, item) => sum + Math.max(0, finite(item.contractValue)), 0)
   if (priced > 0) {
     return {
@@ -218,6 +218,31 @@ export function weightedPercents(
   }
   if (totalWeight <= 0) return { plannedPercent: 0, earnedPercent: 0, totalWeight: 0 }
   return { plannedPercent: planned / totalWeight, earnedPercent: earned / totalWeight, totalWeight }
+}
+
+/**
+ * Replaces the budget-derived BAC with the manual BAC. PV, EV, EAC, VAC and TCPI read only this
+ * value. Without a manual BAC there is no budget at all: the numbers are zero and `budgetBasis` is
+ * 'none', which the pages render as «ثبت نشده».
+ */
+export function withManualBac(metrics: EvmMetrics, manualBac: number | null | undefined): EvmMetrics {
+  const bac = manualBac != null && Number.isFinite(manualBac) && Number(manualBac) > 0 ? Number(manualBac) : 0
+  if (bac <= 0) {
+    return { ...metrics, budgetBasis: 'none', bac: 0, pv: 0, ev: 0, evAmount: 0, sv: 0, cv: 0, cpi: null }
+  }
+  const pv = (bac * metrics.plannedPercent) / 100
+  const ev = (bac * metrics.earnedPercent) / 100
+  return {
+    ...metrics,
+    budgetBasis: 'manual_bac',
+    bac,
+    pv,
+    ev,
+    evAmount: ev,
+    sv: ev - pv,
+    cv: ev - metrics.ac,
+    cpi: metrics.ac > 0 ? ev / metrics.ac : null,
+  }
 }
 
 export function computeEvmMetrics(input: {

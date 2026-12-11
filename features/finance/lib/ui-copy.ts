@@ -193,11 +193,14 @@ export const WORKSHOP_COST_CHART_COPY = {
   layerOverhead: 'بالاسری',
   layerContractor: 'پیمانکاران',
   layerPurchases: 'خرید کارفرمایی',
+  layerPurchasesConsumed: 'خرید مصرف‌شده',
+  layerMaterialsOnSite: 'مصالح پای کار',
   linePlanned: 'هزینهٔ برنامه‌ای (PV)',
   lineEarned: 'ارزش کار انجام‌شده (EV)',
   totalActual: 'هزینهٔ واقعی کل',
   toman: (formatted: string) => `${formatted} تومان`,
-  budgetTechnicalOffice: 'ستون هزینهٔ فعالیت‌ها در برنامهٔ دفتر فنی',
+  budgetTechnicalOffice: 'برآورد هزینهٔ داخلی (BAC)',
+  budgetManual: 'BAC دستی ثبت‌شده در برآورد پروژه',
   budgetContractValue: 'جمع مبلغ قرارداد پیمانکاران (مقدار × قیمت واحد)',
   budgetWeighted: 'بودجهٔ پروژه، پخش‌شده به نسبت وزن فعالیت‌ها',
   empty: 'هنوز داده‌ای برای رسم نمودار هزینه وجود ندارد.',
@@ -217,7 +220,7 @@ export const WORKSHOP_COST_CHART_COPY = {
   overBudgetCaveat:
     '. اگر بالای سطح‌ها از خط ارزش کار انجام‌شده بالاتر باشد، کار گران‌تر از بودجه پیش رفته است.',
   noBudget:
-    'برای این پروژه بودجه‌ای (هزینهٔ فعالیت، قیمت قرارداد یا بودجهٔ پروژه) ثبت نشده، پس خط برنامه و ارزش کار انجام‌شده رسم نمی‌شود.',
+    'BAC این پروژه ثبت نشده است، پس خط برنامه (PV) و ارزش کار انجام‌شده (EV) رسم نمی‌شود. BAC را مدیر پروژه در صفحهٔ برآورد وارد کند.',
 } as const
 
 export const EXPENSE_MANAGEMENT_COPY = {

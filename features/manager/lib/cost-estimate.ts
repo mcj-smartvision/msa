@@ -238,6 +238,8 @@ export interface WbsDirectCost {
   /** Where the budgets were read from (see `resolveActivityBudgets`). */
   basis: EvmBudgetBasis
   total: number
+  /** Σ(quantity × unit price): the contractor contract value the BAC is compared with. */
+  contractValueTotal: number
   rows: WbsBudgetRow[]
   /** Leaf activities that carry schedule weight but no budget. */
   missingRows: WbsBudgetRow[]
@@ -266,6 +268,7 @@ export interface BacModel {
 }
 
 export const WBS_BASIS_LABEL: Record<EvmBudgetBasis, string> = {
+  manual_bac: 'BAC دستی ثبت‌شدهٔ مدیر پروژه',
   technical_office_cost: 'ستون «هزینه» برنامهٔ زمان‌بندی (برآورد دفتر فنی)',
   contract_value: 'مقدار × قیمت واحد ردیف‌ها (قیمت قراردادی، به‌جای برآورد هزینه)',
   weighted_project_budget: 'بودجهٔ کلی پروژه (از WBS استخراج نمی‌شود)',
@@ -279,6 +282,7 @@ export function wbsDirectCost(basis: EvmBudgetBasis, rows: WbsBudgetRow[]): WbsD
   return {
     basis: fromWbs ? basis : 'none',
     total: budgeted.reduce((sum, r) => sum + r.budget, 0),
+    contractValueTotal: rows.reduce((sum, r) => sum + Math.max(0, r.quantity) * Math.max(0, r.unitPrice), 0),
     rows: budgeted,
     missingRows: rows.filter((r) => r.weight > 0 && !(fromWbs && r.budget > 0)),
   }
@@ -448,16 +452,17 @@ export function estimateIssues(settings: CostEstimateSettings, direct: WbsDirect
   }
   if (direct.basis === 'none') {
     issues.push({ level: 'warning', message: 'هیچ ردیف WBS بودجه یا قیمت ندارد؛ هزینهٔ مستقیم صفر است.' })
-  } else if (direct.basis === 'contract_value') {
-    issues.push({
-      level: 'warning',
-      message: 'ستون «هزینه» برنامهٔ زمان‌بندی خالی است؛ هزینهٔ مستقیم از قیمت قراردادی ردیف‌ها (مقدار × قیمت واحد) گرفته شده و برآورد هزینهٔ داخلی نیست.',
-    })
   }
   if (direct.missingRows.length > 0) {
     issues.push({
       level: 'warning',
       message: `${direct.missingRows.length} فعالیت وزن‌دار بدون بودجه یا قیمت در WBS است؛ هزینهٔ مستقیم ناقص است.`,
+    })
+  }
+  if (settings.bacValue != null && direct.contractValueTotal > 0 && settings.bacValue < direct.contractValueTotal) {
+    issues.push({
+      level: 'warning',
+      message: `BAC دستی (${money(settings.bacValue)}) از جمع مقدار × قیمت واحد ردیف‌ها (${money(direct.contractValueTotal)}) کمتر است؛ احتمال کم‌برآوردی یا فراموشی بخشی از کار.`,
     })
   }
   if (settings.contractValue != null && bac.bacTotal > settings.contractValue && settings.contractValue > 0) {
@@ -701,6 +706,8 @@ export interface EstimateAlertInput {
   delayDays: number | null
   progress: ProgressCompareRow[]
   direct: WbsDirectCost
+  /** Σ(quantity × unit price); the manual BAC below this value gets a warning. Defaults to `direct`. */
+  contractValueTotal?: number
   ppc: PpcSignal | null
   thresholds?: Partial<EstimateThresholds>
 }
@@ -820,14 +827,18 @@ export function buildEstimateAlerts(input: EstimateAlertInput): EstimateAlert[] 
       action: 'دفتر فنی ستون «هزینه» یا قیمت واحد این ردیف‌ها را در برنامهٔ زمان‌بندی تکمیل کند.',
       items: input.direct.missingRows.slice(0, 10).map((r) => ({ label: `${r.wbs ? `${r.wbs} · ` : ''}${r.name}`, detail: `وزن ${fmtPct(r.weight)}` })),
     })
-  } else if (input.direct.basis === 'contract_value') {
+  }
+
+  const contractValueTotal = input.contractValueTotal ?? input.direct.contractValueTotal
+  if (evm.bacBase != null && contractValueTotal > 0 && evm.bacBase < contractValueTotal) {
     alerts.push({
-      id: 'wbs-contract-price',
-      level: 'info',
-      title: 'هزینهٔ مستقیم از قیمت قراردادی گرفته شده است',
-      cause: 'ستون «هزینه» برنامهٔ زمان‌بندی خالی است؛ مقدار × قیمت واحد جایگزین برآورد هزینهٔ داخلی شده است.',
-      basis: `هزینهٔ مستقیم = ${money(input.direct.total)} ${ESTIMATE_CURRENCY}`,
-      action: 'اگر برآورد هزینهٔ داخلی با قیمت قراردادی فرق دارد، دفتر فنی ستون «هزینه» را پر کند.',
+      id: 'bac-below-contract-value',
+      level: 'critical',
+      title: 'BAC دستی از جمع مقدار × قیمت واحد کمتر است',
+      cause:
+        'BAC ثبت‌شده کمتر از ارزش قراردادی ردیف‌های برنامه است؛ با این BAC کار باقی‌مانده پیش از پایان بودجه تمام می‌شود یا بخشی از کار در برآورد نیامده است.',
+      basis: `BAC = ${money(evm.bacBase)} < مقدار × قیمت واحد = ${money(contractValueTotal)} ${ESTIMATE_CURRENCY} (تفاوت ${money(contractValueTotal - evm.bacBase)})`,
+      action: 'BAC را با دفتر فنی و قرارداد کنترل کنید و اگر کم‌برآوردی است، مقدار درست را با ثبت دلیل اصلاح کنید.',
     })
   }
 

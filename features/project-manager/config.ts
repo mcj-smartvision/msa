@@ -104,6 +104,7 @@ export const EVM_KPI_COPY = {
     overhead: 'هزینه بالاسری کارگاه',
   },
   budgetBasis: {
+    manual_bac: 'بودجه = BAC دستی ثبت‌شده در برآورد پروژه',
     technical_office_cost: 'بودجه = ستون «هزینه» برنامهٔ دفتر فنی (جمع فعالیت‌های برگ)',
     contract_value: 'بودجه = مقدار × قیمت واحد فعالیت‌ها',
     weighted_project_budget: 'بودجه پروژه به نسبت وزن فعالیت‌ها تقسیم شده',

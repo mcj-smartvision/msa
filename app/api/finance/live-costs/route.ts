@@ -17,6 +17,7 @@ import { buildLiveWorkshopCostModel } from '@/features/finance/lib/live-workshop
 import { buildCostCurve, buildItemCosts } from '@/features/finance/lib/workshop-cost-curve'
 import { loadLiveCostInputs } from '@/features/finance/lib/load-live-cost-inputs'
 import { buildLiveCostTraces } from '@/features/finance/lib/live-cost-traces'
+import type { EvmBudgetBasis } from '@/features/evm/lib/metrics'
 import { attachTraceHistory } from '@/features/calc-trace/lib/history'
 import { compareWbs } from '@/features/schedule/lib/wbs-utils'
 import { todayTehranIso } from '@/shared/lib/time/tehran'
@@ -36,7 +37,11 @@ export async function GET(request: NextRequest) {
       projectId,
       todayIso
     )
-    const datedPurchases = purchases.map((p) => ({ date: p.purchaseDate, amount: p.amount }))
+    const datedPurchases = purchases.map((p) => ({
+      date: p.purchaseDate,
+      amount: p.amount,
+      allocations: p.allocations,
+    }))
     const model = buildLiveWorkshopCostModel({
       overheadMonths: months,
       activities: leafActivities,
@@ -44,16 +49,9 @@ export async function GET(request: NextRequest) {
       todayIso,
     })
     const items = buildItemCosts({ overheadMonths: months, activities, purchases, todayIso })
-    const curve = buildCostCurve({ overheadMonths: months, activities, purchases: datedPurchases, todayIso })
-    const activityBac = activities.reduce((s, a) => s + Math.max(0, Number(a.budget) || 0), 0)
-    const effectiveBac = estimateBac && estimateBac > 0 ? estimateBac : activityBac
-    if (effectiveBac > 0 && activityBac > 0 && effectiveBac !== activityBac) {
-      const factor = effectiveBac / activityBac
-      for (const p of curve) {
-        if (p.planned != null) p.planned = Math.round(p.planned * factor * 100) / 100
-        if (p.earned != null) p.earned = Math.round(p.earned * factor * 100) / 100
-      }
-    }
+    // PV and EV read only the manual BAC; without it the chart shows «ثبت نشده».
+    const budgetBasis: EvmBudgetBasis = estimateBac ? 'manual_bac' : 'none'
+    const curve = buildCostCurve({ overheadMonths: months, activities, purchases: datedPurchases, todayIso, bac: estimateBac })
 
     // AC excludes materials on site: employer purchases count only the consumed part.
     const roundMoney = (v: number) => Math.round(v * 100) / 100
@@ -68,7 +66,7 @@ export async function GET(request: NextRequest) {
 
     let traces
     if (await isSystemAdmin(supabase, user.id)) {
-      traces = buildLiveCostTraces({ model, curve, budgetBasis: evm.basis, activities: leafActivities })
+      traces = buildLiveCostTraces({ model, curve, budgetBasis, activities: leafActivities })
       await attachTraceHistory(createServiceClient(), projectId, traces, todayIso)
     }
 
@@ -78,7 +76,7 @@ export async function GET(request: NextRequest) {
         activityCount: leafActivities.length,
         monthLabels: overheadMonths.map((month) => month.label),
         monthAmounts: overheadMonths.map((month) => month.amountToman),
-        budgetBasis: evm.basis,
+        budgetBasis,
         curve,
         items: { ...items, rows: items.rows.sort((a, b) => compareWbs(a.wbs, b.wbs)) },
         ...(traces ? { traces } : {}),

@@ -43,7 +43,9 @@ export async function loadProjectSnapshot(
     history,
     windows,
     holidays,
-    evm: evm ? { activities: evm.activities, costs: evm.costs, budgetBasis: evm.metrics.budgetBasis } : null,
+    evm: evm
+      ? { activities: evm.activities, costs: evm.costs, budgetBasis: evm.metrics.budgetBasis, bac: evm.manualBac }
+      : null,
     rnc: rnc.rows,
     rncMissing: rnc.missing,
   }

@@ -75,7 +75,7 @@ export interface CostEstimateOverview {
   tableMissing: boolean
   /** Migration 120 (manual BAC columns) has not been run yet. */
   bacColumnsMissing: boolean
-  /** A manual BAC has been entered for this project. */
+  /** A manual BAC has been entered for this project; false means «ثبت نشده». */
   bacEntered: boolean
   /** BAC computed from the current settings and WBS (helper suggestion). */
   calculatedBacTotal: number
@@ -86,6 +86,9 @@ export interface CostEstimateOverview {
   status: EstimateStatus
   issues: EstimateIssue[]
   direct: WbsDirectCost
+  /** BAC from the settings and WBS — a helper suggestion only, never the basis of PV/EV. */
+  suggestedBac: BacModel
+  /** The manual BAC; `bacTotal` is 0 and `bacBase` null when it is not entered. */
   bac: BacModel
   /** Target profit, margin and burn rate of the estimate. */
   targets: EstimateTargets
@@ -250,13 +253,13 @@ export async function loadCostEstimateOverview(
   const direct = wbsDirectCost(inputs.evm.basis, rows)
   const calculatedBac = buildBac(settings, direct)
   const hasRecord = record != null
+  // The manual BAC is the only budget source. No fallback: null means «ثبت نشده».
   const storedBac = hasRecord && !bacColumnsMissing ? (record!.bacValue ?? null) : null
-  const effectiveBacTotal = hasRecord ? (storedBac ?? calculatedBac.bacTotal) : null
-  const bacEntered = hasRecord && effectiveBacTotal != null && effectiveBacTotal > 0
+  const bacEntered = storedBac != null && storedBac > 0
   const bac: BacModel = {
     ...calculatedBac,
-    bacBase: bacEntered ? calculatedBac.bacBase : null,
-    bacTotal: bacEntered ? (effectiveBacTotal as number) : 0,
+    bacBase: bacEntered ? (storedBac as number) : null,
+    bacTotal: bacEntered ? (storedBac as number) : 0,
   }
   const issues = estimateIssues(settings, direct, calculatedBac)
   const status = estimateStatus(record, issues)
@@ -358,6 +361,7 @@ export async function loadCostEstimateOverview(
     delayDays: delay.value,
     progress,
     direct,
+    contractValueTotal: direct.contractValueTotal,
     ppc,
   })
 
@@ -405,6 +409,7 @@ export async function loadCostEstimateOverview(
     status,
     issues,
     direct,
+    suggestedBac: calculatedBac,
     bac,
     targets,
     durationDays: plannedDurationDays(settings.plannedStart, settings.plannedFinish),
