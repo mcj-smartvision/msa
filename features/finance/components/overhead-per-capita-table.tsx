@@ -65,9 +65,17 @@ export function OverheadPerCapitaTable({ fa, projectId, refreshToken = 0 }: { fa
   } | null>(null)
   const [helpOpen, setHelpOpen] = useState(false)
   const [flashIds, setFlashIds] = useState<Set<string>>(new Set())
+  const hasDataRef = useRef(false)
+  const prevRefreshTokenRef = useRef(refreshToken)
 
+  // A parent refreshToken bump that lands before the first load finishes must
+  // not start a second parallel fetch; the in-flight one already reads fresh.
   useEffect(() => {
-    if (refreshToken > 0) setReloadToken((token) => token + 1)
+    if (refreshToken > prevRefreshTokenRef.current) {
+      if (!hasDataRef.current) return
+      setReloadToken((token) => token + 1)
+    }
+    prevRefreshTokenRef.current = refreshToken
   }, [refreshToken])
 
   useEffect(() => {
@@ -81,9 +89,16 @@ export function OverheadPerCapitaTable({ fa, projectId, refreshToken = 0 }: { fa
         })
         const json = await res.json()
         if (!res.ok) throw new Error(json.error || 'بارگذاری ناموفق بود')
-        if (!cancelled) setData(json)
+        if (!cancelled) {
+          hasDataRef.current = true
+          setData(json)
+        }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'خطا')
+        // A transient failure during a background reload must not blank a
+        // table the user is already reading; keep the last good data.
+        if (!cancelled && !hasDataRef.current) {
+          setError(err instanceof Error ? err.message : 'خطا')
+        }
       } finally {
         if (!cancelled) setLoading(false)
       }
