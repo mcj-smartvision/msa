@@ -10,7 +10,7 @@
 
 import { isFaLocale } from '@/shared/lib/i18n/pick-messages'
 
-import { Component, useState, type ReactNode } from 'react'
+import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocale } from '@/shared/components/i18n/locale-provider'
 import { EmptyState, PageHeader } from '@/features/admin/components/shared'
 import { OverheadCostsMatrix } from '@/features/finance/components/overhead-costs-matrix'
@@ -43,6 +43,31 @@ export function AccountantDashboard({
   const projectId = useSyncedProjectId(initialProjectId)
 
   const [tab, setTab] = useState<AccountantTab>('live-costs')
+  const [refreshToken, setRefreshToken] = useState(0)
+  const refreshTimer = useRef<number | null>(null)
+
+  const selectTab = (next: AccountantTab) => {
+    setTab(next)
+    setRefreshToken((value) => value + 1)
+  }
+
+  useEffect(() => {
+    const refresh = () => {
+      const now = Date.now()
+      if (refreshTimer.current != null && now - refreshTimer.current < 2000) return
+      refreshTimer.current = now
+      setRefreshToken((value) => value + 1)
+    }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refresh()
+    }
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [])
 
   if (projectOptions.length === 0) {
     return <EmptyState title={t.title} description={t.noProject} />
@@ -66,42 +91,42 @@ export function AccountantDashboard({
       />
 
       <nav className="flex flex-wrap gap-2 pb-1" role="tablist" aria-label={t.title}>
-        <TabButton active={tab === 'live-costs'} onClick={() => setTab('live-costs')}>
+        <TabButton active={tab === 'live-costs'} onClick={() => selectTab('live-costs')}>
           {t.liveCostsTab}
         </TabButton>
-        <TabButton active={tab === 'overhead'} onClick={() => setTab('overhead')}>
+        <TabButton active={tab === 'overhead'} onClick={() => selectTab('overhead')}>
           {t.overheadTab}
         </TabButton>
-        <TabButton active={tab === 'contractor-costs'} onClick={() => setTab('contractor-costs')}>
+        <TabButton active={tab === 'contractor-costs'} onClick={() => selectTab('contractor-costs')}>
           {t.contractorCostsTab}
         </TabButton>
         <TabButton
           active={tab === 'overhead-per-capita'}
-          onClick={() => setTab('overhead-per-capita')}
+          onClick={() => selectTab('overhead-per-capita')}
         >
           {t.overheadPerCapitaTab}
         </TabButton>
-        <TabButton active={tab === 'employer-purchases'} onClick={() => setTab('employer-purchases')}>
+        <TabButton active={tab === 'employer-purchases'} onClick={() => selectTab('employer-purchases')}>
           {t.employerPurchasesTab}
         </TabButton>
       </nav>
 
       <div className={tab === 'live-costs' ? undefined : 'hidden'}>
-        <LiveWorkshopCosts fa={fa} projectId={projectId} />
+        <LiveWorkshopCosts fa={fa} projectId={projectId} refreshToken={refreshToken} />
       </div>
       <div className={tab === 'overhead' ? undefined : 'hidden'}>
-        <OverheadCostsMatrix fa={fa} projectId={projectId} />
+        <OverheadCostsMatrix fa={fa} projectId={projectId} refreshToken={refreshToken} />
       </div>
       <div className={tab === 'overhead-per-capita' ? undefined : 'hidden'}>
         <PerCapitaTabErrorBoundary fa={fa}>
-          <OverheadPerCapitaTable fa={fa} projectId={projectId} />
+          <OverheadPerCapitaTable fa={fa} projectId={projectId} refreshToken={refreshToken} />
         </PerCapitaTabErrorBoundary>
       </div>
       <div className={tab === 'contractor-costs' ? undefined : 'hidden'}>
-        <ContractorWorkshopCosts fa={fa} projectId={projectId} />
+        <ContractorWorkshopCosts fa={fa} projectId={projectId} refreshToken={refreshToken} />
       </div>
       <div className={tab === 'employer-purchases' ? undefined : 'hidden'}>
-        <EmployerPurchases projectId={projectId} />
+        <EmployerPurchases projectId={projectId} refreshToken={refreshToken} />
       </div>
     </div>
   )

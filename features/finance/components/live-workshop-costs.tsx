@@ -8,22 +8,13 @@
 
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Loader2, Sparkles, Timer } from 'lucide-react'
-import { loadOverheadMonthTotals } from '@/features/finance/components/overhead-costs-matrix'
-import { deductedMonthFromLabel } from '@/features/finance/lib/overhead-schedule-months'
-import {
-TOMAN_SCALE,
-buildLiveCostBreakdown,
-buildLiveWorkshopCostModel,
-type LiveCostBreakdownRow,
-type OverheadMonthAmount,
-} from '@/features/finance/lib/live-workshop-cost'
-import { overheadAccruedOn, type CostCurvePoint, type ItemCostModel } from '@/features/finance/lib/workshop-cost-curve'
+import { cn } from '@/shared/lib/utils'
+import { LIVE_WORKSHOP_COPY } from '@/features/finance/config'
 import { WorkshopCostChart } from '@/features/finance/components/workshop-cost-chart'
 import type { EvmBudgetBasis } from '@/features/evm/lib/metrics'
-import { LIVE_WORKSHOP_COPY } from '@/features/finance/config'
-import { cn } from '@/shared/lib/utils'
+import type { ItemCostModel } from '@/features/finance/lib/workshop-cost-curve'
 import { CalcTraceProvider, CalcTraceTrigger } from '@/features/calc-trace/components/calc-trace'
 import type { CalcTraceMap } from '@/features/calc-trace/lib/types'
 
@@ -35,14 +26,13 @@ type Payload = {
   contractor: number
   employerPurchases: number
   total: number
-  breakdown?: LiveCostBreakdownRow[]
+  breakdown?: Array<{ id: string; kind: string; title: string; source: string; note: string; amount: number }>
   activityCount: number
   monthLabels?: string[]
   monthAmounts?: number[]
-  curve?: CostCurvePoint[]
+  curve?: Parameters<typeof WorkshopCostChart>[0]['points']
   items?: ItemCostModel
   budgetBasis?: EvmBudgetBasis
-  /** Calculation ledger; only system admins receive it. */
   traces?: CalcTraceMap
 }
 
@@ -54,36 +44,23 @@ function toman(value: number, fa: boolean): string {
   return fa ? LIVE_WORKSHOP_COPY.toman(groupComma(value)) : `${groupComma(value)} Toman`
 }
 
-function localOverheadMonths(projectId: string | null, fa: boolean): OverheadMonthAmount[] {
-  const stored = loadOverheadMonthTotals(projectId, fa)
-  const year =
-    stored.labels.map((label) => String(label).match(/(13|14)\d{2}/)?.[0]).find(Boolean) ??
-    null
-  return stored.labels.flatMap((label, index) => {
-    const month = deductedMonthFromLabel(label, index, year ? Number(year) : null)
-    if (!month.startIso || !month.endIso) return []
-    return [
-      {
-        startIso: month.startIso,
-        endIso: month.endIso,
-        label: month.label,
-        amountToman: (stored.totals[index] ?? 0) * TOMAN_SCALE,
-      },
-    ]
-  })
-}
-
 export function LiveWorkshopCosts({
   projectId,
   fa,
+  refreshToken = 0,
 }: {
   projectId: string | null
   fa: boolean
+  refreshToken?: number
 }) {
   const [data, setData] = useState<Payload | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
+
+  useEffect(() => {
+    if (refreshToken > 0) setReloadToken((token) => token + 1)
+  }, [refreshToken])
 
   useEffect(() => {
     if (!projectId) {
@@ -115,59 +92,6 @@ export function LiveWorkshopCosts({
     }
   }, [projectId, fa, reloadToken])
 
-  useEffect(() => {
-    const handler = () => setReloadToken((value) => value + 1)
-    window.addEventListener('sitepilot-overhead-matrix-updated', handler)
-    window.addEventListener('sitepilot-employer-purchases-updated', handler)
-    return () => {
-      window.removeEventListener('sitepilot-overhead-matrix-updated', handler)
-      window.removeEventListener('sitepilot-employer-purchases-updated', handler)
-    }
-  }, [])
-
-  const merged = useMemo(() => {
-    if (!data) return null
-    const local = typeof window === 'undefined' ? [] : localOverheadMonths(projectId, fa)
-    const localSum = local.reduce((sum, month) => sum + month.amountToman, 0)
-    const apiSum = (data.monthAmounts ?? []).reduce((sum, value) => sum + value, 0)
-    if (localSum > 0 && localSum !== apiSum) {
-      const todayIso = data.asOfIso
-      const model = buildLiveWorkshopCostModel({
-        overheadMonths: local,
-        activities: [],
-        todayIso,
-      })
-      const purchaseRow = data.breakdown?.find((row) => row.kind === 'employer-purchase')
-      const curve = (data.curve ?? []).map((point) => {
-        if (!point.date || point.date > todayIso) return point
-        const oh = overheadAccruedOn(local, point.date, todayIso)
-        const contractor = point.contractor ?? 0
-        const purchases = point.purchases ?? 0
-        return {
-          ...point,
-          overhead: oh,
-          total: Math.round((oh + contractor + purchases) * 100) / 100,
-        }
-      })
-      return {
-        ...data,
-        overheadExact: model.overheadExact,
-        overheadEstimated: model.overheadEstimated,
-        overhead: model.overhead,
-        contractor: data.contractor,
-        total: model.overhead + data.contractor + data.employerPurchases,
-        breakdown: [
-          ...buildLiveCostBreakdown(local, todayIso, data.contractor, data.activityCount).filter(
-            (row) => row.kind !== 'employer-purchase'
-          ),
-          ...(purchaseRow ? [purchaseRow] : []),
-        ],
-        curve,
-      }
-    }
-    return data
-  }, [data, fa, projectId])
-
   if (!projectId) {
     return (
       <p className="rounded-2xl border bg-white p-6 text-sm text-slate-500">
@@ -176,7 +100,7 @@ export function LiveWorkshopCosts({
     )
   }
 
-  if (loading && !merged) {
+  if (loading && !data) {
     return (
       <div className="flex items-center justify-center rounded-2xl border bg-white p-10 text-slate-500">
         <Loader2 className="me-2 h-4 w-4 animate-spin" />
@@ -189,28 +113,13 @@ export function LiveWorkshopCosts({
     return <p className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>
   }
 
-  if (!merged) return null
+  if (!data) return null
 
   const shareOf = (amount: number) =>
-    `${merged.total > 0 ? Math.round((amount / merged.total) * 100) : 0}${fa ? LIVE_WORKSHOP_COPY.percent : '%'}`
-  const traces =
-    merged.traces && merged !== data
-      ? Object.fromEntries(
-          Object.entries(merged.traces).map(([key, trace]) => [
-            key,
-            {
-              ...trace,
-              warnings: [
-                ...trace.warnings,
-                LIVE_WORKSHOP_COPY.localOverheadWarning,
-              ],
-            },
-          ])
-        )
-      : merged.traces
+    `${data.total > 0 ? Math.round((amount / data.total) * 100) : 0}${fa ? LIVE_WORKSHOP_COPY.percent : '%'}`
 
   return (
-    <CalcTraceProvider traces={traces}>
+    <CalcTraceProvider traces={data.traces}>
     <div className="space-y-5">
       <section className="group overflow-hidden rounded-[28px] border border-slate-200 bg-gradient-to-br from-slate-950 via-slate-900 to-orange-950 p-6 text-white shadow-lg">
         <div className="flex items-center gap-2 text-orange-200">
@@ -223,14 +132,14 @@ export function LiveWorkshopCosts({
             className="ms-auto text-orange-200 hover:bg-white/10 hover:text-white"
           />
         </div>
-        <p className="mt-3 text-4xl font-bold tabular-nums tracking-tight">{toman(merged.total, fa)}</p>
+        <p className="mt-3 text-4xl font-bold tabular-nums tracking-tight">{toman(data.total, fa)}</p>
         {(() => {
-          const curve = merged.curve ?? []
+          const curve = data.curve ?? []
           const bac = Math.max(0, ...curve.map((p) => p.planned ?? 0))
           const today = curve.find((p) => p.isToday) ?? null
           const pv = today?.planned ?? null
           const ev = today?.earned ?? null
-          const ac = merged.total
+          const ac = data.total
           const cv = ev != null ? ev - ac : null
           if (curve.length === 0) return null
           return (
@@ -251,32 +160,32 @@ export function LiveWorkshopCosts({
               <p className="text-[11px] text-slate-300">{fa ? LIVE_WORKSHOP_COPY.closedOverhead : 'Closed overhead'}</p>
               <CalcTraceTrigger metrics={['accountant.overhead_cumulative']} className="text-slate-300 hover:bg-white/10 hover:text-white" />
             </div>
-            <p className="mt-1 text-lg font-semibold tabular-nums">{toman(merged.overheadExact, fa)}</p>
+            <p className="mt-1 text-lg font-semibold tabular-nums">{toman(data.overheadExact, fa)}</p>
           </div>
           <div className="rounded-2xl bg-white/10 p-3">
             <div className="flex items-center gap-1 text-[11px] text-amber-200">
               <Timer className="h-3.5 w-3.5" />
               {fa ? LIVE_WORKSHOP_COPY.currentMonthEstimate : 'Current month estimate'}
             </div>
-            <p className="mt-1 text-lg font-semibold tabular-nums">{toman(merged.overheadEstimated, fa)}</p>
+            <p className="mt-1 text-lg font-semibold tabular-nums">{toman(data.overheadEstimated, fa)}</p>
           </div>
           <div className="group rounded-2xl bg-white/10 p-3">
             <div className="flex items-start justify-between gap-1">
               <p className="text-[11px] text-teal-200">{fa ? LIVE_WORKSHOP_COPY.contractorShare : 'Contractor share'}</p>
               <CalcTraceTrigger metrics={['accountant.contractor_share']} className="text-teal-200 hover:bg-white/10 hover:text-white" />
             </div>
-            <p className="mt-1 text-lg font-semibold tabular-nums">{toman(merged.contractor, fa)}</p>
-            <p className="mt-1 text-[11px] text-slate-300">{shareOf(merged.contractor)}</p>
+            <p className="mt-1 text-lg font-semibold tabular-nums">{toman(data.contractor, fa)}</p>
+            <p className="mt-1 text-[11px] text-slate-300">{shareOf(data.contractor)}</p>
           </div>
           <div className="rounded-2xl bg-white/10 p-3">
             <p className="text-[11px] text-indigo-200">{fa ? LIVE_WORKSHOP_COPY.employerPurchases : 'Employer purchases'}</p>
-            <p className="mt-1 text-lg font-semibold tabular-nums">{toman(merged.employerPurchases ?? 0, fa)}</p>
-            <p className="mt-1 text-[11px] text-slate-300">{shareOf(merged.employerPurchases ?? 0)}</p>
+            <p className="mt-1 text-lg font-semibold tabular-nums">{toman(data.employerPurchases ?? 0, fa)}</p>
+            <p className="mt-1 text-[11px] text-slate-300">{shareOf(data.employerPurchases ?? 0)}</p>
           </div>
         </div>
       </section>
 
-      {merged.curve ? (
+      {data.curve ? (
         <section className="group overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
           <div className="flex items-center justify-between gap-2 border-b bg-slate-50 px-5 py-4">
             <h3 className="text-base font-semibold text-slate-900">
@@ -284,7 +193,7 @@ export function LiveWorkshopCosts({
             </h3>
             <CalcTraceTrigger metrics={['accountant.cost_variance']} />
           </div>
-          <WorkshopCostChart points={merged.curve} budgetBasis={merged.budgetBasis} />
+          <WorkshopCostChart points={data.curve} budgetBasis={data.budgetBasis} />
         </section>
       ) : null}
 
@@ -310,7 +219,7 @@ export function LiveWorkshopCosts({
               </tr>
             </thead>
             <tbody>
-              {(merged.breakdown ?? []).map((row) => (
+              {(data.breakdown ?? []).map((row) => (
                 <tr
                   key={row.id}
                   className={cn(
@@ -335,7 +244,7 @@ export function LiveWorkshopCosts({
                   {fa ? LIVE_WORKSHOP_COPY.totalIncurred : 'Total incurred to date'}
                 </td>
                 <td className="px-4 py-3 text-end text-lg font-bold tabular-nums">
-                  {toman(merged.total, fa)}
+                  {toman(data.total, fa)}
                 </td>
               </tr>
             </tfoot>
@@ -343,7 +252,7 @@ export function LiveWorkshopCosts({
         </div>
       </section>
 
-      {merged.items ? <ItemCostTable items={merged.items} fa={fa} /> : null}
+      {data.items ? <ItemCostTable items={data.items} fa={fa} /> : null}
     </div>
     </CalcTraceProvider>
   )

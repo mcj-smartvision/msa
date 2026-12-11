@@ -37,13 +37,20 @@ function toman(value: number, fa: boolean): string {
 export function ContractorWorkshopCosts({
   projectId,
   fa,
+  refreshToken = 0,
 }: {
   projectId: string | null
   fa: boolean
+  refreshToken?: number
 }) {
   const [data, setData] = useState<Payload | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [reloadToken, setReloadToken] = useState(0)
+
+  useEffect(() => {
+    if (refreshToken > 0) setReloadToken((token) => token + 1)
+  }, [refreshToken])
 
   useEffect(() => {
     if (!projectId) {
@@ -71,7 +78,7 @@ export function ContractorWorkshopCosts({
     return () => {
       cancelled = true
     }
-  }, [projectId, fa])
+  }, [projectId, fa, reloadToken])
 
   const maxCell = useMemo(() => {
     if (!data) return 1

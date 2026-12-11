@@ -27,10 +27,15 @@ type Payload = {
 const money = (value: number) =>
   new Intl.NumberFormat('fa-IR').format(Math.round(value))
 
-export function OverheadPerCapitaTable({ fa, projectId }: { fa: boolean; projectId: string }) {
+export function OverheadPerCapitaTable({ fa, projectId, refreshToken = 0 }: { fa: boolean; projectId: string; refreshToken?: number }) {
   const [data, setData] = useState<Payload | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [reloadToken, setReloadToken] = useState(0)
+
+  useEffect(() => {
+    if (refreshToken > 0) setReloadToken((token) => token + 1)
+  }, [refreshToken])
 
   useEffect(() => {
     if (!projectId) return
@@ -54,7 +59,7 @@ export function OverheadPerCapitaTable({ fa, projectId }: { fa: boolean; project
     return () => {
       cancelled = true
     }
-  }, [projectId])
+  }, [projectId, reloadToken])
 
   if (loading) {
     return (

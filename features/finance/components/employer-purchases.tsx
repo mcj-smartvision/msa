@@ -85,7 +85,7 @@ async function send(url: string, method: string, body?: unknown) {
 }
 
 /** Employer purchases: each purchase is shared among one or more schedule activities by percent. */
-export function EmployerPurchases({ projectId }: { projectId: string | null }) {
+export function EmployerPurchases({ projectId, refreshToken = 0 }: { projectId: string | null; refreshToken?: number }) {
   const [purchases, setPurchases] = useState<EmployerPurchase[]>([])
   const [tasks, setTasks] = useState<PurchaseTaskOption[]>([])
   const [loading, setLoading] = useState(false)
@@ -93,6 +93,11 @@ export function EmployerPurchases({ projectId }: { projectId: string | null }) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [reloadToken, setReloadToken] = useState(0)
+
+  useEffect(() => {
+    if (refreshToken > 0) setReloadToken((token) => token + 1)
+  }, [refreshToken])
 
   const load = useCallback(async () => {
     if (!projectId) return
@@ -114,7 +119,7 @@ export function EmployerPurchases({ projectId }: { projectId: string | null }) {
     load()
       .catch((err) => setError(err instanceof Error ? err.message : EMPLOYER_PURCHASES_COPY.error))
       .finally(() => setLoading(false))
-  }, [projectId, load])
+  }, [projectId, load, reloadToken])
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((f) => ({ ...f, [key]: value }))
 

@@ -393,6 +393,7 @@ type OverheadCostsMatrixProps = {
   fa?: boolean
   className?: string
   projectId?: string | null
+  refreshToken?: number
   onMonthTotalsChange?: (next: { labels: string[]; totals: number[] }) => void
 }
 
@@ -400,6 +401,7 @@ export function OverheadCostsMatrix({
   fa = true,
   className,
   projectId = null,
+  refreshToken = 0,
   onMonthTotalsChange,
 }: OverheadCostsMatrixProps) {
   const [monthLabels, setMonthLabels] = useState(() => defaultMonthLabels(fa))
@@ -413,6 +415,11 @@ export function OverheadCostsMatrix({
   const [message, setMessage] = useState<string | null>(null)
   const [scheduleReady, setScheduleReady] = useState(false)
   const [editingCell, setEditingCell] = useState<string | null>(null)
+  const [loadToken, setLoadToken] = useState(0)
+
+  useEffect(() => {
+    if (refreshToken > 0) setLoadToken((token) => token + 1)
+  }, [refreshToken])
 
   useEffect(() => {
     let cancelled = false
@@ -521,7 +528,7 @@ export function OverheadCostsMatrix({
     return () => {
       cancelled = true
     }
-  }, [projectId, fa])
+  }, [projectId, fa, loadToken])
 
   const rows = useMemo(() => {
     return categories.map((cat) => {
