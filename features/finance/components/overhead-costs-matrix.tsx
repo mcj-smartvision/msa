@@ -418,12 +418,15 @@ export function OverheadCostsMatrix({
   const [loadToken, setLoadToken] = useState(0)
 
   useEffect(() => {
-    if (refreshToken > 0) setLoadToken((token) => token + 1)
-  }, [refreshToken])
+    if (refreshToken <= 0) return
+    if (dirty || editingCell) return
+    setLoadToken((token) => token + 1)
+  }, [refreshToken, dirty, editingCell])
 
   useEffect(() => {
+    if (loadToken > 0 && (dirty || editingCell)) return
     let cancelled = false
-    setScheduleReady(false)
+    if (!scheduleReady) setScheduleReady(false)
     void (async () => {
       // Prefer the database copy so every device/browser sees the same overhead.
       if (projectId) {

@@ -8,7 +8,7 @@
 
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import { Loader2, Sparkles, Timer } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { LIVE_WORKSHOP_COPY } from '@/features/finance/config'
@@ -56,11 +56,21 @@ export function LiveWorkshopCosts({
   const [data, setData] = useState<Payload | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [reloadToken, setReloadToken] = useState(0)
+  const [reloadToken, bumpReload] = useReducer((value: number) => value + 1, 0)
 
   useEffect(() => {
-    if (refreshToken > 0) setReloadToken((token) => token + 1)
+    if (refreshToken > 0) bumpReload()
   }, [refreshToken])
+
+  useEffect(() => {
+    const handler = () => bumpReload()
+    window.addEventListener('sitepilot-overhead-matrix-updated', handler)
+    window.addEventListener('sitepilot-employer-purchases-updated', handler)
+    return () => {
+      window.removeEventListener('sitepilot-overhead-matrix-updated', handler)
+      window.removeEventListener('sitepilot-employer-purchases-updated', handler)
+    }
+  }, [])
 
   useEffect(() => {
     if (!projectId) {
@@ -72,10 +82,8 @@ export function LiveWorkshopCosts({
     setError(null)
     void (async () => {
       try {
-        const response = await fetch(
-          `/api/finance/live-costs?projectId=${encodeURIComponent(projectId)}`,
-          { cache: 'no-store' }
-        )
+        const url = `/api/finance/live-costs?projectId=${encodeURIComponent(projectId)}&t=${Date.now()}`
+        const response = await fetch(url, { cache: 'no-store' })
         const json = await response.json()
         if (!response.ok) throw new Error(json.error || (fa ? LIVE_WORKSHOP_COPY.loadFailed : 'Load failed'))
         if (!cancelled) setData(json as Payload)

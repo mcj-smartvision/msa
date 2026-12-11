@@ -93,11 +93,7 @@ export function EmployerPurchases({ projectId, refreshToken = 0 }: { projectId: 
   const [editingId, setEditingId] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [reloadToken, setReloadToken] = useState(0)
-
-  useEffect(() => {
-    if (refreshToken > 0) setReloadToken((token) => token + 1)
-  }, [refreshToken])
+  const [projectKey, setProjectKey] = useState(projectId)
 
   const load = useCallback(async () => {
     if (!projectId) return
@@ -109,17 +105,25 @@ export function EmployerPurchases({ projectId, refreshToken = 0 }: { projectId: 
   }, [projectId])
 
   useEffect(() => {
-    setPurchases([])
-    setTasks([])
-    setForm(emptyForm())
-    setEditingId(null)
-    if (!projectId) return
+    if (!projectId) {
+      setPurchases([])
+      setTasks([])
+      setEditingId(null)
+      return
+    }
+    if (projectKey !== projectId) {
+      setProjectKey(projectId)
+      setPurchases([])
+      setTasks([])
+      setForm(emptyForm())
+      setEditingId(null)
+    }
     setLoading(true)
     setError(null)
     load()
       .catch((err) => setError(err instanceof Error ? err.message : EMPLOYER_PURCHASES_COPY.error))
       .finally(() => setLoading(false))
-  }, [projectId, load, reloadToken])
+  }, [projectId, projectKey, load, refreshToken])
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((f) => ({ ...f, [key]: value }))
 
