@@ -78,8 +78,8 @@ describe('progress history sources', () => {
       [{ package_id: 'p1', progress_date: '2026-10-04', percent_complete: '30', created_at: null }]
     )
     expect(history).toEqual([
-      { activityId: 'schedule:t1', reportDate: '2026-10-04', percentComplete: 95, savedAt: '2026-10-04T09:00:00Z' },
-      { activityId: 'package:p1', reportDate: '2026-10-04', percentComplete: 30, savedAt: undefined },
+      { activityId: 'schedule:t1', reportDate: '2026-10-04', percentComplete: 95, savedAt: '2026-10-04T09:00:00Z', source: 'supervisor' },
+      { activityId: 'package:p1', reportDate: '2026-10-04', percentComplete: 30, savedAt: undefined, source: 'supervisor' },
     ])
   })
 

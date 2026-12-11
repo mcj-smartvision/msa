@@ -13,6 +13,8 @@ import { notifyEvent } from '@/features/notifications/lib/notify'
 import { dailyReportMessage, reportLink } from '@/features/notifications/lib/templates'
 import { refreshScheduleAfterProgress } from '@/features/schedule/lib/refresh-after-progress'
 import { assertProjectAccess, requireUser } from '@/features/site-ops/lib/auth'
+import { getProjectProgressSettings } from '@/features/supervisor/lib/progress-settings'
+import { isSystemAdmin } from '@/features/admin/lib/access'
 import { parseDailyReportActivityRef } from '@/features/supervisor/lib/daily-report-activities'
 import { persistSupervisorPhysicalProgress } from '@/features/supervisor/lib/persist-daily-progress'
 import { fetchDailyReportMeta, upsertDailyReportMeta } from '@/features/supervisor/lib/persist-daily-report-meta'
@@ -40,7 +42,7 @@ export async function GET(request: NextRequest) {
     for (;;) {
       const { data, error } = await supabase
         .from('task_progress_updates')
-        .select('task_id, progress_date, percent_complete, created_at')
+        .select('task_id, progress_date, percent_complete, created_at, source, batch_id, approved_at')
         .eq('project_id', projectId)
         .order('progress_date', { ascending: true })
         .order('created_at', { ascending: true })
@@ -60,7 +62,7 @@ export async function GET(request: NextRequest) {
     // Package history is optional until migration 99 is applied.
     const { data: packageRows, error: packageError } = await supabase
       .from('package_progress_updates')
-      .select('package_id, progress_date, percent_complete, created_at')
+      .select('package_id, progress_date, percent_complete, created_at, source, batch_id, approved_at')
       .eq('project_id', projectId)
       .order('progress_date', { ascending: true })
       .order('created_at', { ascending: true })
@@ -164,6 +166,10 @@ export async function DELETE(request: NextRequest) {
     const supabase = createClient()
     const user = await requireUser(supabase)
     await assertProjectAccess(supabase, user.id, projectId)
+    const settings = await getProjectProgressSettings(supabase, projectId)
+    if (settings.historyReadOnly && !(await isSystemAdmin(supabase, user.id))) {
+      return NextResponse.json({ error: 'تاریخچهٔ پیشرفت در این پروژه فقط خواندنی است' }, { status: 403 })
+    }
 
     let deleted = 0
     for (const { ref, reportDate } of deletions) {
@@ -232,6 +238,10 @@ export async function POST(request: NextRequest) {
     const supabase = createClient()
     const user = await requireUser(supabase)
     await assertProjectAccess(supabase, user.id, projectId)
+    const settings = await getProjectProgressSettings(supabase, projectId)
+    if (settings.historyReadOnly && !(await isSystemAdmin(supabase, user.id))) {
+      return NextResponse.json({ error: 'تاریخچهٔ پیشرفت در این پروژه فقط خواندنی است' }, { status: 403 })
+    }
 
     const updates = rawUpdates.map((row: Record<string, unknown>) => ({
       activityId: String(row.activityId ?? ''),
