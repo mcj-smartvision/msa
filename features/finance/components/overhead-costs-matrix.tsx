@@ -8,7 +8,7 @@
 
 'use client'
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
 Calculator,
 Check,
@@ -416,6 +416,17 @@ export function OverheadCostsMatrix({
   const [scheduleReady, setScheduleReady] = useState(false)
   const [editingCell, setEditingCell] = useState<string | null>(null)
   const [loadToken, setLoadToken] = useState(0)
+  // Mirrors of the edit flags for the async load below: a refresh that is
+  // already in flight must not overwrite cells the user started editing
+  // (or left edited but unsubmitted) while the fetch was running.
+  const dirtyRef = useRef(false)
+  const editingCellRef = useRef<string | null>(null)
+  useEffect(() => {
+    dirtyRef.current = dirty
+  }, [dirty])
+  useEffect(() => {
+    editingCellRef.current = editingCell
+  }, [editingCell])
 
   useEffect(() => {
     if (refreshToken <= 0) return
@@ -437,6 +448,7 @@ export function OverheadCostsMatrix({
             .select('month_labels, categories, customized, saved_at')
             .eq('project_id', projectId)
             .maybeSingle()
+          if (cancelled || dirtyRef.current || editingCellRef.current) return
           if (data && !cancelled) {
             try {
               localStorage.setItem(
@@ -481,7 +493,7 @@ export function OverheadCostsMatrix({
           /* fall back to local cache */
         }
       }
-      if (cancelled) return
+      if (cancelled || dirtyRef.current || editingCellRef.current) return
       const stored = readStoredOverhead(projectId, fa)
       if (stored.customized) {
         setMonthLabels(stored.labels)
@@ -520,7 +532,7 @@ export function OverheadCostsMatrix({
           /* keep the stored month columns */
         }
       }
-      if (cancelled) return
+      if (cancelled || dirtyRef.current || editingCellRef.current) return
       setMonthLabels(labels)
       setCategories(categories)
       setSavedAt(stored.savedAt)
@@ -618,6 +630,7 @@ export function OverheadCostsMatrix({
     (code: string, monthIndex: number, raw: string) => {
       // Allow clearing the field while typing; do not force '0' until blur
       if (raw !== '' && !/^\d*\.?\d*$/.test(raw)) return
+      markDirty()
       setCategories((prev) => {
         const next = prev.map((cat) => {
           if (cat.code !== code) return cat
@@ -645,7 +658,10 @@ export function OverheadCostsMatrix({
           monthsNext[monthIndex] = normalized
           return { ...cat, months: monthsNext }
         })
-        if (changed) persistColumns(monthLabels, next)
+        if (changed) {
+          persistColumns(monthLabels, next)
+          setDirty(true)
+        }
         return next
       })
     },
@@ -676,8 +692,9 @@ export function OverheadCostsMatrix({
       setMonthLabels(nextLabels)
       setCategories(nextCats)
       persistColumns(nextLabels, nextCats)
+      markDirty()
     },
-    [categories, fa, monthLabels, persistColumns]
+    [categories, fa, markDirty, monthLabels, persistColumns]
   )
 
   const renameColumn = useCallback(
@@ -685,8 +702,9 @@ export function OverheadCostsMatrix({
       const nextLabels = monthLabels.map((item, itemIndex) => (itemIndex === index ? label : item))
       setMonthLabels(nextLabels)
       persistColumns(nextLabels, categories)
+      markDirty()
     },
-    [categories, monthLabels, persistColumns]
+    [categories, markDirty, monthLabels, persistColumns]
   )
 
   const removeColumnAt = useCallback(
@@ -700,8 +718,9 @@ export function OverheadCostsMatrix({
       setMonthLabels(nextLabels)
       setCategories(nextCats)
       persistColumns(nextLabels, nextCats)
+      markDirty()
     },
-    [categories, monthLabels, persistColumns]
+    [categories, markDirty, monthLabels, persistColumns]
   )
 
   const addRow = useCallback(() => {
