@@ -243,7 +243,6 @@ export function clipLedgerDays(
   days: string[],
   today: string,
   showAll: boolean,
-  padBack = 28,
   padForward = 7
 ): string[] {
   if (showAll || days.length === 0) return days
@@ -251,6 +250,5 @@ export function clipLedgerDays(
   const future = days.filter((d) => d > today)
   const trimmed = future.length > 0 && future[future.length - 1]! > to
   const clipped = trimmed ? days.filter((d) => d <= to) : days
-  void padBack
   return clipped.length > 0 ? clipped : days
 }
