@@ -24,6 +24,20 @@ interface MemberRow {
   positions: Array<{ key?: string | null }> | null
 }
 
+/**
+ * Leaves the preview and returns to the page the admin asked for, so an admin who opens the manager
+ * dashboard while previewing a position is not sent back to /dashboard.
+ */
+export async function GET(request: Request) {
+  const url = new URL(request.url)
+  const raw = url.searchParams.get('next') ?? ''
+  const next = raw.startsWith('/') && !raw.startsWith('//') ? raw : '/admin'
+  const response = NextResponse.redirect(new URL(next, url.origin))
+  response.cookies.set(VIEW_AS_ROLE_COOKIE, '', { path: '/', maxAge: 0 })
+  response.cookies.set(VIEW_AS_PROJECT_COOKIE, '', { path: '/', maxAge: 0 })
+  return response
+}
+
 /** Body: { roleKey, projectId } to preview a position dashboard, { roleKey: null } to leave. */
 export async function POST(request: Request) {
   const supabase = createClient()

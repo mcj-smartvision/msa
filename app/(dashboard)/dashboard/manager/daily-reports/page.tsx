@@ -12,7 +12,7 @@ import { ManagerDailyReportsPage } from '@/features/manager/components/manager-d
 import { MANAGER_DAILY_REPORTS_COPY } from '@/features/manager/lib/daily-reports-config'
 
 export default async function ManagerDailyReportsRoute() {
-  const props = await loadManagerPageProps()
+  const props = await loadManagerPageProps('/dashboard/manager/daily-reports')
   return (
     <Suspense
       fallback={

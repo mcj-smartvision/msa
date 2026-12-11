@@ -10,6 +10,6 @@ import { loadManagerPageProps } from '@/features/manager/lib/page-props'
 import { ManagerDashboard } from '@/features/manager/components/manager-dashboard'
 
 export default async function ManagerStorePage() {
-  const props = await loadManagerPageProps()
+  const props = await loadManagerPageProps('/dashboard/manager/store')
   return <ManagerDashboard {...props} view="store" />
 }

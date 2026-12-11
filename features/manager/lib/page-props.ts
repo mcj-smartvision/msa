@@ -25,7 +25,10 @@ export interface ManagerPageProps {
 }
 
 /** Shared guard + props for every page under /dashboard/manager. */
-export async function loadManagerPageProps(): Promise<ManagerPageProps> {
+export async function loadManagerPageProps(
+  /** Path of the manager page, so leaving an admin position preview returns here. */
+  path = '/dashboard/manager'
+): Promise<ManagerPageProps> {
   const supabase = createClient()
   const {
     data: { user },
@@ -33,7 +36,15 @@ export async function loadManagerPageProps(): Promise<ManagerPageProps> {
 
   if (!user?.email) redirect('/login')
 
-  const { context, projectOptions, activeProjectId } = await loadRolePageData(supabase, user.id, user.email)
+  const { context, projectOptions, activeProjectId, viewAs } = await loadRolePageData(
+    supabase,
+    user.id,
+    user.email
+  )
+
+  // The manager dashboard belongs to the admin, not to a previewed position: leave the preview
+  // first, otherwise the previewed role has no manager access and the page bounces to /dashboard.
+  if (viewAs) redirect(`/api/admin/view-as?next=${encodeURIComponent(path)}`)
 
   if (context.isFirstLogin) redirect('/first-login')
   if (!hasRoleDashboardAccess(context, 'manager')) redirect('/dashboard')

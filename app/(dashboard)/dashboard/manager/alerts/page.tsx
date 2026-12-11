@@ -10,6 +10,6 @@ import { loadManagerPageProps } from '@/features/manager/lib/page-props'
 import { ManagerDashboard } from '@/features/manager/components/manager-dashboard'
 
 export default async function ManagerAlertsPage() {
-  const props = await loadManagerPageProps()
+  const props = await loadManagerPageProps('/dashboard/manager/alerts')
   return <ManagerDashboard {...props} view="alerts" />
 }
