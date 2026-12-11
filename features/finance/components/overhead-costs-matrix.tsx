@@ -833,6 +833,18 @@ export function OverheadCostsMatrix({
       setSavedAt(stamp)
       setDirty(false)
       setMessage(fa ? OVERHEAD_MATRIX_COPY.submitSuccess : 'Final submit saved successfully.')
+      // A new overhead amount rebuilds the stored allocation history.
+      if (projectId) {
+        try {
+          await fetch(`/api/finance/overhead-allocate?projectId=${encodeURIComponent(projectId)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{}',
+          })
+        } catch {
+          /* allocation rebuild is best-effort; the matrix is already saved */
+        }
+      }
     } catch {
       setMessage(fa ? OVERHEAD_MATRIX_COPY.submitFailed : 'Final submit failed.')
     } finally {

@@ -18,7 +18,7 @@ import {
   allocateOverheadByActivity,
   type OverheadMonth,
 } from '@/shared/lib/project-model/overhead'
-import { latestPercentAt } from '@/shared/lib/project-model/progress'
+import { latestPercentAt, plannedPercentWorkdays } from '@/shared/lib/project-model/progress'
 import { todayTehranIso } from '@/shared/lib/time/tehran'
 import { estimateFromRow } from '@/features/manager/lib/cost-estimate'
 
@@ -31,6 +31,36 @@ export type OverheadByActivityRow = {
   planned: number
   actual: number
   difference: number
+  /** Month-by-month split behind the totals; the click panel reads this. */
+  months: OverheadActivityMonthTrace[]
+}
+
+export type OverheadActivityMonthTrace = {
+  monthStartIso: string
+  label: string
+  amount: number
+  planned: {
+    percentStart: number
+    percentEnd: number
+    weight: number
+    delta: number
+    weighted: number
+    denominator: number
+    share: number
+    allocated: number
+    basis: string
+  }
+  actual: {
+    percentStart: number
+    percentEnd: number
+    weight: number
+    delta: number
+    weighted: number
+    denominator: number
+    share: number
+    allocated: number
+    basis: string
+  }
 }
 
 export type OverheadByActivityResult = {
@@ -106,7 +136,7 @@ export async function loadOverheadAllocation(
           : latestPercentAt(activity.id, activity.progressHistory.map((p) => ({ activityId: activity.id, reportDate: p.date, percentComplete: p.percent })), deductedMonths[index - 1]!.endIso) ?? 0
       const currPercent =
         latestPercentAt(activity.id, activity.progressHistory.map((p) => ({ activityId: activity.id, reportDate: p.date, percentComplete: p.percent })), month.endIso) ?? 0
-      const delta = Math.max(0, currPercent - prevPercent)
+      const delta = currPercent - prevPercent
       return (activity.weight * delta) / 100
     })
     return {
@@ -138,8 +168,117 @@ export async function loadOverheadAllocation(
 
   const result = allocateOverheadByActivity(activities, monthCosts)
 
+  // Month-by-month split behind each row total, from the same parts the total
+  // was built from, so the click panel always matches the numbers on screen.
+  // When a stored batch exists (overhead_allocations), its saved explanation
+  // replaces the recomputed one — the DB row is the single source of truth.
+  type StoredRow = {
+    activity_id: string | null
+    period_month: string
+    kind: string
+    basis: string
+    weight: number
+    delta_percent: number
+    weighted_progress: number
+    denominator: number
+    share_ratio: number
+    allocated_amount: number
+    percent_start: number
+    percent_end: number
+  }
+  const storedTrace = new Map<string, StoredRow>()
+  try {
+    const { data: storedData } = await supabase
+      .from('overhead_allocations')
+      .select(
+        'activity_id, period_month, kind, basis, weight, delta_percent, weighted_progress, denominator, share_ratio, allocated_amount, percent_start, percent_end'
+      )
+      .eq('project_id', projectId)
+      .order('calculated_at', { ascending: true })
+    for (const raw of (storedData ?? []) as StoredRow[]) {
+      if (!raw.activity_id) continue
+      // Ascending order: the last write wins, i.e. the newest batch.
+      storedTrace.set(
+        `${raw.activity_id}|${String(raw.period_month).slice(0, 10)}|${raw.kind}`,
+        raw
+      )
+    }
+  } catch {
+    /* no stored history yet — traces use the computed parts */
+  }
+
+  // Per-month denominators (floored parts), the same ones the split used.
+  const plannedDenom = monthCosts.map((_, index) =>
+    activities.reduce((sum, a) => sum + Math.max(0, a.plannedWeights[index] ?? 0), 0)
+  )
+  const actualDenom = monthCosts.map((_, index) =>
+    activities.reduce((sum, a) => sum + Math.max(0, a.actualWeights[index] ?? 0), 0)
+  )
+
   const rows: OverheadByActivityRow[] = activities.map((activity) => {
     const allocation = result.rows.get(activity.id)!
+    const leaf = inputs.leafActivities.find((a) => a.id === activity.id)
+    const baseline = baselineById.get(activity.id) ?? {
+      start: leaf?.start ?? null,
+      finish: leaf?.finish ?? null,
+    }
+    const entries = (leaf?.progressHistory ?? []).map((p) => ({
+      activityId: activity.id,
+      reportDate: p.date,
+      percentComplete: p.percent,
+    }))
+    const plannedPercentOf = (date: string | null) =>
+      date ? plannedPercentWorkdays({ start: baseline.start, finish: baseline.finish }, date, () => true) : 0
+
+    const monthTraces: OverheadActivityMonthTrace[] = deductedMonths.map((month, index) => {
+      const before = index === 0 ? null : deductedMonths[index - 1]!.endIso
+      const actualStart = before ? (latestPercentAt(activity.id, entries, before) ?? 0) : 0
+      const actualEnd = latestPercentAt(activity.id, entries, month.endIso) ?? 0
+      const plannedStart = before ? plannedPercentOf(before) : 0
+      const plannedEnd = plannedPercentOf(month.endIso)
+      const amount = monthCosts[index] ?? 0
+      const part = (kind: 'planned' | 'actual') => {
+        const stored = storedTrace.get(`${activity.id}|${month.startIso}|${kind}`)
+        if (stored) {
+          return {
+            percentStart: Number(stored.percent_start),
+            percentEnd: Number(stored.percent_end),
+            weight: Number(stored.weight),
+            delta: Number(stored.delta_percent),
+            weighted: Number(stored.weighted_progress),
+            denominator: Number(stored.denominator),
+            share: Number(stored.share_ratio),
+            allocated: Number(stored.allocated_amount),
+            basis: String(stored.basis),
+          }
+        }
+        const start = kind === 'planned' ? plannedStart : actualStart
+        const end = kind === 'planned' ? plannedEnd : actualEnd
+        const weighted = kind === 'planned'
+          ? (activity.plannedWeights[index] ?? 0)
+          : (activity.actualWeights[index] ?? 0)
+        const denominator = kind === 'planned' ? (plannedDenom[index] ?? 0) : (actualDenom[index] ?? 0)
+        const floored = Math.max(0, weighted)
+        return {
+          percentStart: start,
+          percentEnd: end,
+          weight: activity.weight,
+          delta: end - start,
+          weighted,
+          denominator,
+          share: denominator > 0 ? floored / denominator : 0,
+          allocated: denominator > 0 ? (amount * floored) / denominator : 0,
+          basis: kind,
+        }
+      }
+      return {
+        monthStartIso: month.startIso,
+        label: month.label,
+        amount,
+        planned: part('planned'),
+        actual: part('actual'),
+      }
+    })
     return {
       id: activity.id,
       wbs: activity.wbs,
@@ -147,6 +286,7 @@ export async function loadOverheadAllocation(
       planned: allocation.planned,
       actual: allocation.actual,
       difference: allocation.difference,
+      months: monthTraces,
     }
   })
 

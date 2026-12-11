@@ -185,5 +185,14 @@ export async function persistSupervisorPhysicalProgress(
     /* progress history optional until migrations 93 and 95 are applied */
   }
 
+  // Stored overhead allocation follows the new progress immediately; the
+  // accountant table reads the saved rows (and reloads live via Realtime).
+  try {
+    const { runOverheadAllocation } = await import('@/features/finance/lib/overhead-allocation-run')
+    await runOverheadAllocation(supabase, projectId, { userId })
+  } catch (e) {
+    console.error('[overhead-allocations] after progress', e)
+  }
+
   return { updatedTasks, updatedPackages }
 }

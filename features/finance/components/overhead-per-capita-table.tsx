@@ -1,7 +1,22 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Info, Loader2, TriangleAlert, X } from 'lucide-react'
+import { createClient as createBrowserSupabaseClient } from '@/shared/lib/supabase/client'
+import { OVERHEAD_PER_CAPITA_COPY as C } from '@/features/finance/config'
+import { cn } from '@/shared/lib/utils'
+
+type MonthTrace = {
+  percentStart: number
+  percentEnd: number
+  weight: number
+  delta: number
+  weighted: number
+  denominator: number
+  share: number
+  allocated: number
+  basis: string
+}
 
 type Row = {
   id: string
@@ -10,6 +25,13 @@ type Row = {
   planned: number
   actual: number
   difference: number
+  months?: Array<{
+    monthStartIso: string
+    label: string
+    amount: number
+    planned: MonthTrace
+    actual: MonthTrace
+  }>
 }
 
 type Payload = {
@@ -27,24 +49,34 @@ type Payload = {
 const money = (value: number) =>
   new Intl.NumberFormat('fa-IR').format(Math.round(value))
 
+const pct1 = (value: number) =>
+  new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(Math.round(value * 10) / 10)
+
 export function OverheadPerCapitaTable({ fa, projectId, refreshToken = 0 }: { fa: boolean; projectId: string; refreshToken?: number }) {
   const [data, setData] = useState<Payload | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
+  const [selected, setSelected] = useState<{
+    row: Row
+    month: NonNullable<Row['months']>[number]
+    trace: MonthTrace
+    kind: 'planned' | 'actual' | 'difference'
+  } | null>(null)
+  const [helpOpen, setHelpOpen] = useState(false)
+  const [flashIds, setFlashIds] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     if (refreshToken > 0) setReloadToken((token) => token + 1)
   }, [refreshToken])
 
   useEffect(() => {
-    if (!projectId) return
     let cancelled = false
     setLoading(true)
     setError(null)
     void (async () => {
       try {
-        const res = await fetch(`/api/finance/overhead-allocation?projectId=${projectId}`, {
+        const res = await fetch(`/api/finance/overhead-allocation?projectId=${projectId}&t=${Date.now()}`, {
           cache: 'no-store',
         })
         const json = await res.json()
@@ -61,7 +93,48 @@ export function OverheadPerCapitaTable({ fa, projectId, refreshToken = 0 }: { fa
     }
   }, [projectId, reloadToken])
 
-  if (loading) {
+  // Live updates: a fresh stored allocation for this project reloads the table
+  // and flashes the changed cells. Falls back silently when Realtime is off.
+  useEffect(() => {
+    if (!projectId) return
+    const supabase = createBrowserSupabaseClient()
+    const channel = supabase
+      .channel(`overhead-allocations:${projectId}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'overhead_allocations', filter: `project_id=eq.${projectId}` },
+        (payload) => {
+          const activityId = (payload.new as { activity_id?: string | null })?.activity_id
+          if (activityId) {
+            setFlashIds((prev) => new Set(prev).add(activityId))
+            window.setTimeout(() => {
+              setFlashIds((prev) => {
+                const next = new Set(prev)
+                next.delete(activityId)
+                return next
+              })
+            }, 2400)
+          }
+          setReloadToken((token) => token + 1)
+        }
+      )
+      .subscribe()
+    return () => {
+      void supabase.removeChannel(channel)
+    }
+  }, [projectId])
+
+  const fallbackActualIds = useMemo(() => {
+    const ids = new Set<string>()
+    for (const row of data?.rows ?? []) {
+      for (const month of row.months ?? []) {
+        if (month.actual.basis === 'fallback_planned_no_actual') ids.add(row.id)
+      }
+    }
+    return ids
+  }, [data])
+
+  if (loading && !data) {
     return (
       <div className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" />
@@ -72,54 +145,260 @@ export function OverheadPerCapitaTable({ fa, projectId, refreshToken = 0 }: { fa
   if (error) return <p className="p-4 text-sm text-red-700">{error}</p>
   if (!data) return null
 
+  const openTrace = (row: Row, kind: 'planned' | 'actual' | 'difference') => {
+    const months = row.months ?? []
+    if (months.length === 0) return
+    // The panel explains one month; default to the latest month with a trace.
+    const month = [...months].reverse().find((m) => m.amount > 0) ?? months[months.length - 1]!
+    setSelected({ row, month, trace: kind === 'planned' ? month.planned : month.actual, kind })
+  }
+
+  const moneyButton = (row: Row, kind: 'planned' | 'actual' | 'difference', value: number, className?: string) => (
+    <button
+      type="button"
+      onClick={() => openTrace(row, kind)}
+      className={cn(
+        'w-full rounded px-1 py-0.5 tabular-nums outline-none transition hover:bg-sky-50 focus:bg-sky-50 focus:ring-1 focus:ring-sky-300',
+        flashIds.has(row.id) && 'animate-pulse bg-emerald-100',
+        className
+      )}
+      title={fa ? C.clickHint : 'Click to see the formula'}
+    >
+      {money(value)}
+    </button>
+  )
+
   return (
-    <div className="overflow-auto" dir="rtl">
-      <table className="w-full border-collapse text-xs">
-        <thead className="bg-slate-100">
-          <tr>
-            <th className="border p-2 text-right">WBS</th>
-            <th className="border p-2 text-right">{fa ? 'فعالیت' : 'Activity'}</th>
-            <th className="border p-2 text-center">{fa ? 'برنامه‌ای' : 'Planned'}</th>
-            <th className="border p-2 text-center">{fa ? 'واقعی' : 'Actual'}</th>
-            <th className="border p-2 text-center">{fa ? 'اختلاف' : 'Difference'}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.rows.map((row) => (
-            <tr key={row.id}>
-              <td className="border p-2 font-mono">{row.wbs ?? '—'}</td>
-              <td className="border p-2">{row.name}</td>
-              <td className="border p-2 text-center tabular-nums">{money(row.planned)}</td>
-              <td className="border p-2 text-center tabular-nums">{money(row.actual)}</td>
-              <td className="border p-2 text-center tabular-nums">{money(row.difference)}</td>
+    <div className="space-y-3" dir="rtl">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[11px] text-slate-500">{fa ? C.clickHint : 'Click any amount to see its formula.'}</p>
+        <button
+          type="button"
+          onClick={() => setHelpOpen((v) => !v)}
+          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+          aria-expanded={helpOpen}
+        >
+          <Info className="h-3.5 w-3.5" />
+          {helpOpen ? C.hideHelp : C.showHelp}
+        </button>
+      </div>
+
+      {helpOpen ? (
+        <section className="rounded-xl border border-sky-200 bg-sky-50/60 p-3 text-xs leading-6 text-slate-700">
+          <h3 className="mb-1 text-sm font-semibold text-slate-900">{C.helpTitle}</h3>
+          <p className="font-medium text-slate-900">نحوه‌ی تخصیص هزینه‌ی سرانه‌ی بالاسری:</p>
+          <ul className="mt-1 list-none space-y-1">
+            {C.helpLines.map((line, index) => (
+              <li key={index}>✓ {line}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <div className="overflow-auto">
+        <table className="w-full border-collapse text-xs">
+          <thead className="bg-slate-100">
+            <tr>
+              <th className="border p-2 text-right">WBS</th>
+              <th className="border p-2 text-right">{fa ? C.activityCol : 'Activity'}</th>
+              <th className="border p-2 text-center">{fa ? C.plannedCol : 'Planned'}</th>
+              <th className="border p-2 text-center">{fa ? C.actualCol : 'Actual'}</th>
+              <th className="border p-2 text-center">{fa ? C.differenceCol : 'Difference'}</th>
             </tr>
-          ))}
-          <tr className="bg-slate-50 font-semibold">
-            <td className="border p-2" colSpan={2}>
-              {fa ? 'تخصیص‌یافته' : 'Allocated'}
-            </td>
-            <td className="border p-2 text-center tabular-nums">{money(data.totals.planned - data.totals.plannedUnallocated)}</td>
-            <td className="border p-2 text-center tabular-nums">{money(data.totals.actual - data.totals.actualUnallocated)}</td>
-            <td className="border p-2 text-center tabular-nums" />
-          </tr>
-          <tr className="bg-amber-50 font-semibold">
-            <td className="border p-2" colSpan={2}>
-              {fa ? 'تخصیص‌نیافته' : 'Unallocated'}
-            </td>
-            <td className="border p-2 text-center tabular-nums">{money(data.totals.plannedUnallocated)}</td>
-            <td className="border p-2 text-center tabular-nums">{money(data.totals.actualUnallocated)}</td>
-            <td className="border p-2 text-center tabular-nums" />
-          </tr>
-          <tr className="bg-slate-100 font-bold">
-            <td className="border p-2" colSpan={2}>
-              {fa ? 'کل بالاسری' : 'Total overhead'}
-            </td>
-            <td className="border p-2 text-center tabular-nums">{money(data.totals.planned)}</td>
-            <td className="border p-2 text-center tabular-nums">{money(data.totals.actual)}</td>
-            <td className="border p-2 text-center tabular-nums">{money(data.totals.difference)}</td>
-          </tr>
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.rows.map((row) => {
+              const isFallback = fallbackActualIds.has(row.id)
+              return (
+                <tr key={row.id} className={cn(isFallback && 'bg-amber-50')}>
+                  <td className="border p-2 font-mono">{row.wbs ?? '—'}</td>
+                  <td className="border p-2">
+                    {row.name}
+                    {isFallback ? (
+                      <span className="ms-1 inline-flex align-middle text-amber-600" title={C.fallbackWarning}>
+                        <TriangleAlert className="h-3.5 w-3.5" />
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className="border p-1 text-center">{moneyButton(row, 'planned', row.planned)}</td>
+                  <td className={cn('border p-1 text-center', isFallback && 'bg-amber-50')}>{moneyButton(row, 'actual', row.actual)}</td>
+                  <td
+                    className={cn(
+                      'border p-1 text-center',
+                      row.difference > 0 && 'bg-emerald-50 text-emerald-800',
+                      row.difference < 0 && 'bg-rose-50 text-rose-800'
+                    )}
+                  >
+                    {moneyButton(row, 'difference', row.difference)}
+                  </td>
+                </tr>
+              )
+            })}
+            <tr className="bg-slate-50 font-semibold">
+              <td className="border p-2" colSpan={2}>
+                {fa ? C.allocated : 'Allocated'}
+              </td>
+              <td className="border p-2 text-center tabular-nums">{money(data.totals.planned - data.totals.plannedUnallocated)}</td>
+              <td className="border p-2 text-center tabular-nums">{money(data.totals.actual - data.totals.actualUnallocated)}</td>
+              <td className="border p-2 text-center tabular-nums" />
+            </tr>
+            <tr className="bg-amber-50 font-semibold">
+              <td className="border p-2" colSpan={2}>
+                {fa ? C.unallocated : 'Unallocated'}
+                <span className="ms-1 inline-flex align-middle text-amber-600">
+                  <TriangleAlert className="h-3.5 w-3.5" />
+                </span>
+              </td>
+              <td className="border p-2 text-center tabular-nums">{money(data.totals.plannedUnallocated)}</td>
+              <td className="border p-2 text-center tabular-nums">{money(data.totals.actualUnallocated)}</td>
+              <td className="border p-2 text-center tabular-nums" />
+            </tr>
+            <tr className="bg-slate-100 font-bold">
+              <td className="border p-2" colSpan={2}>
+                {fa ? C.totalOverhead : 'Total overhead'}
+              </td>
+              <td className="border p-2 text-center tabular-nums">{money(data.totals.planned)}</td>
+              <td className="border p-2 text-center tabular-nums">{money(data.totals.actual)}</td>
+              <td className="border p-2 text-center tabular-nums">{money(data.totals.difference)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      {selected ? (
+        <TracePanel
+          fa={fa}
+          row={selected.row}
+          month={selected.month}
+          trace={selected.trace}
+          kind={selected.kind}
+          onClose={() => setSelected(null)}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+function TracePanel({
+  fa,
+  row,
+  month,
+  trace,
+  kind,
+  onClose,
+}: {
+  fa: boolean
+  row: Row
+  month: NonNullable<Row['months']>[number]
+  trace: MonthTrace
+  kind: 'planned' | 'actual' | 'difference'
+  onClose: () => void
+}) {
+  const basisLabel =
+    trace.basis === 'fallback_planned_no_actual'
+      ? C.basisFallback
+      : trace.basis === 'actual' || kind === 'actual'
+        ? C.basisActual
+        : C.basisPlanned
+  const sharePercent = trace.share * 100
+  const weightedText = `${pct1(trace.weight)} × (${pct1(trace.percentEnd)} − ${pct1(trace.percentStart)}) ÷ 100 = ${pct1(trace.weighted)}`
+  const months = row.months ?? []
+  const [monthKey, setMonthKey] = useState(month.monthStartIso)
+  const current = months.find((m) => m.monthStartIso === monthKey) ?? month
+  const currentTrace = kind === 'planned' ? current.planned : current.actual
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-start justify-end bg-slate-900/30 p-3 sm:items-center" role="dialog" aria-modal="true">
+      <div className="max-h-[90vh] w-full max-w-md overflow-auto rounded-xl border border-slate-200 bg-white p-4 shadow-xl" dir="rtl">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">
+              {row.name}
+              {row.wbs ? <span className="ms-2 font-mono text-xs font-normal text-slate-500">WBS {row.wbs}</span> : null}
+            </h3>
+            <p className="mt-0.5 text-xs text-slate-600">
+              {fa ? 'ماه' : 'Month'}: {current.label} · {basisLabel}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-md p-1 text-slate-500 hover:bg-slate-100"
+            aria-label={C.close}
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <label className="mt-3 block text-[11px] font-medium text-slate-600">
+          {fa ? 'این مبلغ از جمع ماه‌های زیر ساخته شده است؛ ماه را انتخاب کنید:' : 'Pick a month:'}
+          <select
+            value={current.monthStartIso}
+            onChange={(event) => setMonthKey(event.target.value)}
+            className="mt-1 w-full rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-800"
+          >
+            {months.map((m) => (
+              <option key={m.monthStartIso} value={m.monthStartIso}>
+                {m.label} — {money(kind === 'planned' ? m.planned.allocated : m.actual.allocated)}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        {currentTrace.basis === 'fallback_planned_no_actual' ? (
+          <p className="mt-3 flex items-start gap-1 rounded-md bg-amber-50 p-2 text-xs leading-5 text-amber-800">
+            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+            {C.fallbackWarning}
+          </p>
+        ) : null}
+        {currentTrace.basis === 'unabsorbed' ? (
+          <p className="mt-3 rounded-md bg-amber-50 p-2 text-xs leading-5 text-amber-800">{C.unabsorbedWarning}</p>
+        ) : null}
+        {currentTrace.weighted < 0 ? (
+          <p className="mt-3 rounded-md bg-rose-50 p-2 text-xs leading-5 text-rose-800">{C.negativeProgress}</p>
+        ) : null}
+
+        <dl className="mt-3 space-y-1.5 text-xs leading-6 text-slate-800">
+          <div className="flex justify-between gap-2">
+            <dt className="text-slate-500">{C.weight}</dt>
+            <dd className="font-semibold tabular-nums">{pct1(currentTrace.weight)}</dd>
+          </div>
+          <div className="flex justify-between gap-2">
+            <dt className="text-slate-500">{C.percentStart}</dt>
+            <dd className="tabular-nums">{pct1(currentTrace.percentStart)}٪</dd>
+          </div>
+          <div className="flex justify-between gap-2">
+            <dt className="text-slate-500">{C.percentEnd}</dt>
+            <dd className="tabular-nums">{pct1(currentTrace.percentEnd)}٪</dd>
+          </div>
+          <div className="flex justify-between gap-2">
+            <dt className="text-slate-500">{C.weightedProgress}</dt>
+            <dd className="tabular-nums" dir="ltr">{weightedText}</dd>
+          </div>
+          <div className="flex justify-between gap-2">
+            <dt className="text-slate-500">{C.denominator}</dt>
+            <dd className="tabular-nums">{pct1(currentTrace.denominator)}</dd>
+          </div>
+          <div className="flex justify-between gap-2">
+            <dt className="text-slate-500">{C.share}</dt>
+            <dd className="tabular-nums">{pct1(currentTrace.denominator > 0 ? (Math.max(0, currentTrace.weighted) / currentTrace.denominator) * 100 : 0)}٪</dd>
+          </div>
+          <div className="flex justify-between gap-2">
+            <dt className="text-slate-500">{C.monthOverhead}</dt>
+            <dd className="tabular-nums">{money(current.amount)} تومان</dd>
+          </div>
+          <div className="flex justify-between gap-2 border-t border-slate-100 pt-1.5">
+            <dt className="font-semibold text-slate-700">{C.allocatedAmount}</dt>
+            <dd className="font-bold tabular-nums">{money(currentTrace.allocated)} تومان</dd>
+          </div>
+          <p className="text-[11px] text-slate-500">
+            {pct1(currentTrace.weight)} × ({pct1(currentTrace.percentEnd)} − {pct1(currentTrace.percentStart)}) ÷ 100 = {pct1(currentTrace.weighted)}
+            {' · '}
+            {pct1(currentTrace.denominator > 0 ? (Math.max(0, currentTrace.weighted) / currentTrace.denominator) * 100 : 0)}٪ × {money(current.amount)} = {money(currentTrace.allocated)}
+          </p>
+          <p className="text-[11px] text-slate-400">سهم این ماه در جمع ردیف: {money(kind === 'planned' ? current.planned.allocated : current.actual.allocated)} تومان از {money(kind === 'planned' ? row.planned : row.actual)} تومان</p>
+        </dl>
+      </div>
     </div>
   )
 }

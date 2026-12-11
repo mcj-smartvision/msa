@@ -198,6 +198,13 @@ export async function PATCH(request: NextRequest) {
         } catch {
           /* planned weights optional until migration 94 */
         }
+        // Stored planned allocations follow the new baseline for every month.
+        try {
+          const { runOverheadAllocation } = await import('@/features/finance/lib/overhead-allocation-run')
+          await runOverheadAllocation(supabase, projectId, { userId: user.id, rebuildPlanned: true })
+        } catch (e) {
+          console.error('[overhead-allocations] after rebaseline', e)
+        }
       }
       if (field === 'physical_weight' || field === 'schedule_weight') {
         try {

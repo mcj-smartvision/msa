@@ -230,3 +230,193 @@ export function allocateOverheadByActivity(
     actualUnallocated: roundMoney(actualUnallocated),
   }
 }
+
+// ---------------------------------------------------------------------------
+// Stored allocation engine (one month, one basis)
+// ---------------------------------------------------------------------------
+
+/** How a month's overhead was split. `actual`/`planned` are the real bases;
+ * `fallback_planned_no_actual` is a display-only planned split used when a
+ * month has no earned weight; `unabsorbed` is the project-level record that
+ * carries the whole month when nothing earned. */
+export type OverheadAllocationBasis =
+  | 'actual'
+  | 'planned'
+  | 'fallback_planned_no_actual'
+  | 'unabsorbed'
+
+export type OverheadAllocationKind = 'actual' | 'planned'
+
+export type OverheadAllocationInput = {
+  activityId: string
+  /** Only leaf activities enter any denominator; parents never get a row. */
+  isLeaf: boolean
+  /** Weight snapshot at calculation time (percent points, contract-value share). */
+  weight: number
+  /** False when the activity joined after the baseline was frozen: excluded from Planned. */
+  hasBaseline: boolean
+  /** Does the activity's window overlap the month on this basis? */
+  inMonth: boolean
+  /** Cumulative percent at month start / month end on this basis; delta = end − start. */
+  percentStart: number
+  percentEnd: number
+  /** Planned split used only for the zero-actual fallback display. */
+  plannedInMonth?: boolean
+  plannedPercentStart?: number
+  plannedPercentEnd?: number
+}
+
+export type OverheadAllocationRow = {
+  activityId: string | null
+  basis: OverheadAllocationBasis
+  kind: OverheadAllocationKind
+  weight: number
+  deltaPercent: number
+  weightedProgress: number
+  denominator: number
+  shareRatio: number
+  allocatedAmount: number
+  monthAmount: number
+  percentStart: number
+  percentEnd: number
+  isRoundingRemainder: boolean
+  note: string | null
+}
+
+function round4(value: number): number {
+  return Math.round(value * 10000) / 10000
+}
+
+/**
+ * Split one month's overhead between eligible leaf activities.
+ *
+ * - weightedProgress = weight × deltaPercent ÷ 100, kept raw (may be negative).
+ * - The denominator floors each weighted progress at zero, so a reversed
+ *   activity earns nothing (not even a negative share) but keeps its row.
+ * - Shares are whole Toman; the largest part takes the rounding remainder so
+ *   the rows always sum exactly to the month amount.
+ * - A month whose denominator is zero is unabsorbed at project level. On the
+ *   actual basis a planned fallback split is also returned for display; it is
+ *   flagged `fallback_planned_no_actual` and never counted as allocated.
+ */
+export function allocateOverheadMonth(input: {
+  monthAmount: number
+  kind: OverheadAllocationKind
+  activities: OverheadAllocationInput[]
+}): OverheadAllocationRow[] {
+  const amount = Number.isFinite(input.monthAmount) ? Math.round(Math.max(0, input.monthAmount)) : 0
+  const kind = input.kind
+
+  const parts = input.activities
+    .filter((a) => a.isLeaf && a.inMonth && (kind === 'actual' || a.hasBaseline))
+    .map((a) => {
+      const delta = round4(a.percentEnd - a.percentStart)
+      return { activity: a, delta, weighted: round4((a.weight * delta) / 100) }
+    })
+  const denominator = round4(parts.reduce((sum, p) => sum + Math.max(0, p.weighted), 0))
+
+  const rows: OverheadAllocationRow[] = parts.map((p) => ({
+    activityId: p.activity.activityId,
+    basis: kind,
+    kind,
+    weight: round4(p.activity.weight),
+    deltaPercent: p.delta,
+    weightedProgress: p.weighted,
+    denominator,
+    shareRatio: 0,
+    allocatedAmount: 0,
+    monthAmount: amount,
+    percentStart: round4(p.activity.percentStart),
+    percentEnd: round4(p.activity.percentEnd),
+    isRoundingRemainder: false,
+    note: null,
+  }))
+
+  if (amount <= 0) return rows
+
+  if (!(denominator > 0)) {
+    rows.push({
+      activityId: null,
+      basis: 'unabsorbed',
+      kind,
+      weight: 0,
+      deltaPercent: 0,
+      weightedProgress: 0,
+      denominator: 0,
+      shareRatio: 1,
+      allocatedAmount: amount,
+      monthAmount: amount,
+      percentStart: 0,
+      percentEnd: 0,
+      isRoundingRemainder: false,
+      note: `unabsorbed:${kind}`,
+    })
+    if (kind === 'actual') rows.push(...fallbackRows(input, amount))
+    return rows
+  }
+
+  const floored = parts.map((p) => Math.max(0, p.weighted))
+  let largest = 0
+  floored.forEach((value, index) => {
+    if (value > floored[largest]!) largest = index
+  })
+  let roundedSum = 0
+  const shares = floored.map((value) => {
+    const share = Math.round((amount * value) / denominator)
+    roundedSum += share
+    return share
+  })
+  shares[largest] = (shares[largest] ?? 0) + (amount - roundedSum)
+  rows.forEach((row, index) => {
+    row.shareRatio = denominator > 0 ? round4(floored[index]! / denominator) : 0
+    row.allocatedAmount = shares[index] ?? 0
+    row.isRoundingRemainder = index === largest && floored[index]! > 0
+  })
+  return rows
+}
+
+/** Planned-only split shown (flagged) when a month earned nothing. */
+function fallbackRows(
+  input: { activities: OverheadAllocationInput[] },
+  amount: number
+): OverheadAllocationRow[] {
+  const parts = input.activities
+    .filter((a) => a.isLeaf && a.hasBaseline && a.plannedInMonth)
+    .map((a) => {
+      const start = a.plannedPercentStart ?? 0
+      const end = a.plannedPercentEnd ?? 0
+      const delta = round4(end - start)
+      return { activity: a, delta, weighted: round4((a.weight * delta) / 100), start, end }
+    })
+  const denominator = round4(parts.reduce((sum, p) => sum + Math.max(0, p.weighted), 0))
+  if (!(denominator > 0)) return []
+
+  const floored = parts.map((p) => Math.max(0, p.weighted))
+  let largest = 0
+  floored.forEach((value, index) => {
+    if (value > floored[largest]!) largest = index
+  })
+  let roundedSum = 0
+  const shares = floored.map((value) => {
+    const share = Math.round((amount * value) / denominator)
+    roundedSum += share
+    return share
+  })
+  shares[largest] = (shares[largest] ?? 0) + (amount - roundedSum)
+  return parts.map((p, index) => ({
+    activityId: p.activity.activityId,
+    basis: 'fallback_planned_no_actual' as const,
+    kind: 'actual' as const,
+    weight: round4(p.activity.weight),
+    deltaPercent: p.delta,
+    weightedProgress: p.weighted,
+    denominator,
+    shareRatio: round4(floored[index]! / denominator),
+    allocatedAmount: shares[index] ?? 0,
+    monthAmount: amount,
+    percentStart: round4(p.start),
+    percentEnd: round4(p.end),
+    isRoundingRemainder: index === largest && floored[index]! > 0,
+    note: null,
+  }))
+}
