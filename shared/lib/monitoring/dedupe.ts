@@ -22,6 +22,12 @@ export interface MonitoringEventRow {
   last_sent_at: string | null
   status: 'open' | 'resolved'
   resolved_at: string | null
+  acknowledged: boolean
+  acknowledged_by: string | null
+  acknowledged_at: string | null
+  note: string | null
+  link: string | null
+  project_id: string | null
 }
 
 export interface DedupeDecision {
@@ -40,7 +46,8 @@ export async function processDedupe(
   severity: AlertSeverity,
   source: string,
   title: string,
-  details?: string
+  details?: string,
+  opts?: { projectId?: string; link?: string }
 ): Promise<DedupeDecision> {
   try {
     const service = createServiceClient()
@@ -71,6 +78,9 @@ export async function processDedupe(
           occurrence_count: 1,
           last_sent_at: now,
           status: 'open',
+          project_id: opts?.projectId ?? null,
+          link: opts?.link ?? null,
+          acknowledged: false,
         })
         .select('*')
         .single()

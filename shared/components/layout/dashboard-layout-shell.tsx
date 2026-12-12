@@ -20,6 +20,7 @@ export function DashboardLayoutShell({
   isAdmin,
   viewAs = null,
   roleNavLinks = [],
+  monitoringHeader,
   projectOptions = [],
   projectId = null,
   children,
@@ -30,6 +31,8 @@ export function DashboardLayoutShell({
   isAdmin: boolean
   viewAs?: ViewAsHeaderInfo | null
   roleNavLinks?: RoleNavLink[]
+  /** آیکن مرکز پایش (فقط ادمین) — از layout سرور می‌آید */
+  monitoringHeader?: React.ReactNode
   projectOptions?: { id: string; name: string }[]
   projectId?: string | null
   children: React.ReactNode
@@ -59,6 +62,7 @@ export function DashboardLayoutShell({
         isAdmin={isAdmin}
         viewAs={viewAs}
         roleNavLinks={roleNavLinks}
+        monitoringHeader={monitoringHeader}
         projectOptions={projectOptions}
         projectId={projectId}
       />

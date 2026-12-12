@@ -47,7 +47,8 @@ export function sendAlert(input: SendAlertInput): void {
         input.severity,
         input.source,
         input.title,
-        input.details
+        input.details,
+        { projectId: input.projectId, link: input.link }
       )
 
       if (!decision.shouldSend) return

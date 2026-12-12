@@ -25,6 +25,8 @@ interface DashboardHeaderProps {
   isAdmin: boolean
   viewAs?: ViewAsHeaderInfo | null
   roleNavLinks?: RoleNavLink[]
+  /** آیکن مرکز پایش (فقط ادمین) */
+  monitoringHeader?: React.ReactNode
   projectOptions?: { id: string; name: string }[]
   projectId?: string | null
 }
@@ -35,6 +37,7 @@ export function DashboardHeader({
   isAdmin,
   viewAs = null,
   roleNavLinks = [],
+  monitoringHeader,
   projectOptions = [],
   projectId = null,
 }: DashboardHeaderProps) {
@@ -82,7 +85,9 @@ export function DashboardHeader({
           })}
         </nav>
 
-        <HeaderUserControls
+        <div className="flex shrink-0 items-center gap-2">
+          {adminChrome ? monitoringHeader : null}
+          <HeaderUserControls
           email={email}
           displayName={displayName}
           allowAllProject={adminChrome}
@@ -92,7 +97,8 @@ export function DashboardHeader({
           showMemberDashboards={isAdmin}
           viewAs={viewAs}
           lockProjects={Boolean(viewAs)}
-        />
+          />
+        </div>
       </div>
     </header>
   )

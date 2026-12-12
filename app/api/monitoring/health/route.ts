@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/shared/lib/supabase/service'
 import { monitorCronSecret, MONITOR_CONFIG } from '@/shared/lib/monitoring/config'
 import { sendAlert, resolveAlert } from '@/shared/lib/monitoring/alert'
+import { recordHealthChecks } from '@/shared/lib/monitoring/health-store'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 30
@@ -118,6 +119,13 @@ export async function GET(request: NextRequest) {
       failureCounts[fk] = 0
     }
   }
+
+  // ثبت در جدول health_checks (تاریخچه مرکز پایش)
+  await recordHealthChecks([
+    { component: 'database', ok: results.supabase.ok, ms: results.supabase.ms, error: results.supabase.error },
+    { component: 'api', ok: results.cpm_api.ok && results.overhead.ok, ms: Math.max(results.cpm_api.ms, results.overhead.ms), error: results.cpm_api.error ?? results.overhead.error },
+    { component: 'storage', ok: results.storage.ok, ms: results.storage.ms, error: results.storage.error },
+  ])
 
   const allOk = Object.values(results).every((r) => r.ok)
   return NextResponse.json({

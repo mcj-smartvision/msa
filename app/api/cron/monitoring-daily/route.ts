@@ -183,6 +183,14 @@ export async function GET(request: NextRequest) {
     })
     await sendMonitorMessage(msg, { disableNotification: true })
 
+    // Cleanup: حذف بررسی‌های سلامت قدیمی‌تر از ۳۰ روز
+    try {
+      const cutoff = new Date(now - 30 * 24 * 3600 * 1000).toISOString()
+      await service.from('health_checks').delete().lt('checked_at', cutoff)
+    } catch {
+      /* ignore */
+    }
+
     // Resolve recovered issues (if open events no longer triggered, they stay open until next check resolves)
     // Ping Healthchecks.io style: not needed here
 
