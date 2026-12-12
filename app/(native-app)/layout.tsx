@@ -7,14 +7,11 @@
  */
 
 import { redirect } from 'next/navigation'
-import { createClient } from '@/shared/lib/supabase/server'
+import { getRequestAuth } from '@/shared/lib/supabase/server'
 
 /** Fullscreen native shell — no desktop dashboard chrome. */
 export default async function NativeAppLayout({ children }: { children: React.ReactNode }) {
-  const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const { user } = await getRequestAuth()
 
   if (!user) redirect('/login?redirect=/accountant-app')
 
