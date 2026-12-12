@@ -277,6 +277,13 @@ export const OVERHEAD_PER_CAPITA_COPY = {
   differenceCol: 'اختلاف',
   activityCol: 'فعالیت',
   close: 'بستن',
+  rebuildActual: 'بازسازی واقعی ماه‌های گذشته',
+  rebuildActualHint:
+    'ماه واقعی را از گزارش‌های روزانهٔ سرپرست کارگاه دوباره می‌خواند و یک دستهٔ اصلاح‌شده می‌سازد. بخش برنامه‌ای دست نمی‌خورد.',
+  rebuilding: 'در حال بازسازی…',
+  rebuildDone: (rows: number) => `دستهٔ اصلاح‌شده ساخته شد: ${new Intl.NumberFormat('fa-IR').format(rows)} ردیف. برنامه‌ای دست نخورد.`,
+  rebuildFailed: 'بازسازی ناموفق بود',
+  rebuildNote: 'اصلاح ماه واقعی از گزارش روزانهٔ سرپرست (فعالیت یک‌روزه و بسته‌ها)',
   basisActual: 'مبنا: واقعی (Actual)',
   basisPlanned: 'مبنا: برنامه‌ای (Planned)',
   basisFallback: 'مبنا: جایگزین برنامه‌ای — پیشرفت واقعی ثبت نشده',

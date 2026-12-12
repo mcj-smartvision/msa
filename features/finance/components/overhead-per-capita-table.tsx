@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Info, Loader2, TriangleAlert, X } from 'lucide-react'
+import { Info, Loader2, RefreshCw, TriangleAlert, X } from 'lucide-react'
 import { createClient as createBrowserSupabaseClient } from '@/shared/lib/supabase/client'
 import { OVERHEAD_PER_CAPITA_COPY as C } from '@/features/finance/config'
 import { cn } from '@/shared/lib/utils'
@@ -65,6 +65,8 @@ export function OverheadPerCapitaTable({ fa, projectId, refreshToken = 0 }: { fa
   } | null>(null)
   const [helpOpen, setHelpOpen] = useState(false)
   const [flashIds, setFlashIds] = useState<Set<string>>(new Set())
+  const [rebuilding, setRebuilding] = useState(false)
+  const [rebuildMsg, setRebuildMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const hasDataRef = useRef(false)
   const prevRefreshTokenRef = useRef(refreshToken)
 
@@ -163,6 +165,39 @@ export function OverheadPerCapitaTable({ fa, projectId, refreshToken = 0 }: { fa
     }
   }, [projectId, scheduleReload])
 
+  // One click: rebuild the Actual basis for every month from the supervisor
+  // daily reports and store it as a fresh batch. The service never touches the
+  // Planned kind in this mode.
+  const rebuildActual = useCallback(async () => {
+    setRebuilding(true)
+    setRebuildMsg(null)
+    try {
+      const res = await fetch(`/api/finance/overhead-allocate?projectId=${encodeURIComponent(projectId)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rebuildActual: true, note: C.rebuildNote }),
+        cache: 'no-store',
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || C.rebuildFailed)
+      const rows = Number(json.rowsInserted ?? 0)
+      setRebuildMsg({
+        ok: true,
+        text: fa
+          ? C.rebuildDone(rows)
+          : `Corrected batch created: ${rows} rows. Planned values were not changed.`,
+      })
+      setReloadToken((token) => token + 1)
+    } catch (err) {
+      setRebuildMsg({
+        ok: false,
+        text: `${fa ? C.rebuildFailed : 'Rebuild failed'}: ${err instanceof Error ? err.message : C.error}`,
+      })
+    } finally {
+      setRebuilding(false)
+    }
+  }, [projectId, fa])
+
   const fallbackActualIds = useMemo(() => {
     const ids = new Set<string>()
     for (const row of data?.rows ?? []) {
@@ -232,6 +267,33 @@ export function OverheadPerCapitaTable({ fa, projectId, refreshToken = 0 }: { fa
             ))}
           </ul>
         </section>
+      ) : null}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-2">
+        <p className="text-[11px] leading-5 text-slate-500">
+          {fa ? C.rebuildActualHint : 'Rebuilds Actual from supervisor daily reports and stores a corrected batch. Planned stays as is.'}
+        </p>
+        <button
+          type="button"
+          onClick={rebuildActual}
+          disabled={rebuilding}
+          className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-800 hover:bg-emerald-100 disabled:opacity-60"
+          title={fa ? C.rebuildActualHint : 'Rebuild Actual'}
+        >
+          {rebuilding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+          {rebuilding ? (fa ? C.rebuilding : 'Rebuilding…') : fa ? C.rebuildActual : 'Rebuild Actual'}
+        </button>
+      </div>
+
+      {rebuildMsg ? (
+        <p
+          className={cn(
+            'rounded-md p-2 text-[11px] leading-5',
+            rebuildMsg.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'
+          )}
+        >
+          {rebuildMsg.text}
+        </p>
       ) : null}
 
       <div className="overflow-auto">
