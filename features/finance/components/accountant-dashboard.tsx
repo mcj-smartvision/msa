@@ -10,7 +10,7 @@
 
 import { isFaLocale } from '@/shared/lib/i18n/pick-messages'
 
-import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocale } from '@/shared/components/i18n/locale-provider'
 import { EmptyState, PageHeader } from '@/features/admin/components/shared'
 import { OverheadCostsMatrix } from '@/features/finance/components/overhead-costs-matrix'
@@ -43,12 +43,44 @@ export function AccountantDashboard({
   const projectId = useSyncedProjectId(initialProjectId)
 
   const [tab, setTab] = useState<AccountantTab>('live-costs')
-  const [refreshToken, setRefreshToken] = useState(0)
+  // A tab is mounted the first time it opens and then stays mounted (hidden),
+  // so its form state survives. Before this, all five tabs mounted at once and
+  // each fired its own heavy API call on page open.
+  const [mountedTabs, setMountedTabs] = useState<Set<AccountantTab>>(
+    () => new Set<AccountantTab>(['live-costs'])
+  )
+  // Each tab keeps its own counter. A counter only goes up, and only while that
+  // tab is visible, so a hidden tab does not refetch and a reopened tab does.
+  const [tabTokens, setTabTokens] = useState<Record<AccountantTab, number>>({
+    'live-costs': 0,
+    overhead: 0,
+    'overhead-per-capita': 0,
+    'contractor-costs': 0,
+    'employer-purchases': 0,
+  })
+  const tabRef = useRef<AccountantTab>(tab)
+  tabRef.current = tab
   const refreshTimer = useRef<number | null>(null)
 
+  const bumpTab = useCallback((name: AccountantTab) => {
+    setTabTokens((prev) => ({ ...prev, [name]: prev[name] + 1 }))
+  }, [])
+
   const selectTab = (next: AccountantTab) => {
+    const alreadyMounted = mountedTabs.has(next)
     setTab(next)
-    setRefreshToken((value) => value + 1)
+    tabRef.current = next
+    if (!alreadyMounted) {
+      setMountedTabs((prev) => {
+        if (prev.has(next)) return prev
+        const copy = new Set(prev)
+        copy.add(next)
+        return copy
+      })
+    } else if (next !== tab) {
+      // Reopening a tab shows fresh data; its first mount already fetched.
+      bumpTab(next)
+    }
   }
 
   useEffect(() => {
@@ -56,7 +88,7 @@ export function AccountantDashboard({
       const now = Date.now()
       if (refreshTimer.current != null && now - refreshTimer.current < 2000) return
       refreshTimer.current = now
-      setRefreshToken((value) => value + 1)
+      bumpTab(tabRef.current)
     }
     const onVisible = () => {
       if (document.visibilityState === 'visible') refresh()
@@ -67,7 +99,7 @@ export function AccountantDashboard({
       window.removeEventListener('focus', refresh)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [])
+  }, [bumpTab])
 
   if (projectOptions.length === 0) {
     return <EmptyState title={t.title} description={t.noProject} />
@@ -111,23 +143,33 @@ export function AccountantDashboard({
         </TabButton>
       </nav>
 
-      <div className={tab === 'live-costs' ? undefined : 'hidden'}>
-        <LiveWorkshopCosts fa={fa} projectId={projectId} refreshToken={refreshToken} />
-      </div>
-      <div className={tab === 'overhead' ? undefined : 'hidden'}>
-        <OverheadCostsMatrix fa={fa} projectId={projectId} refreshToken={refreshToken} />
-      </div>
-      <div className={tab === 'overhead-per-capita' ? undefined : 'hidden'}>
-        <PerCapitaTabErrorBoundary fa={fa}>
-          <OverheadPerCapitaTable fa={fa} projectId={projectId} refreshToken={refreshToken} />
-        </PerCapitaTabErrorBoundary>
-      </div>
-      <div className={tab === 'contractor-costs' ? undefined : 'hidden'}>
-        <ContractorWorkshopCosts fa={fa} projectId={projectId} refreshToken={refreshToken} />
-      </div>
-      <div className={tab === 'employer-purchases' ? undefined : 'hidden'}>
-        <EmployerPurchases projectId={projectId} refreshToken={refreshToken} />
-      </div>
+      {mountedTabs.has('live-costs') ? (
+        <div className={tab === 'live-costs' ? undefined : 'hidden'}>
+          <LiveWorkshopCosts fa={fa} projectId={projectId} refreshToken={tabTokens['live-costs']} />
+        </div>
+      ) : null}
+      {mountedTabs.has('overhead') ? (
+        <div className={tab === 'overhead' ? undefined : 'hidden'}>
+          <OverheadCostsMatrix fa={fa} projectId={projectId} refreshToken={tabTokens.overhead} />
+        </div>
+      ) : null}
+      {mountedTabs.has('overhead-per-capita') ? (
+        <div className={tab === 'overhead-per-capita' ? undefined : 'hidden'}>
+          <PerCapitaTabErrorBoundary fa={fa}>
+            <OverheadPerCapitaTable fa={fa} projectId={projectId} refreshToken={tabTokens['overhead-per-capita']} />
+          </PerCapitaTabErrorBoundary>
+        </div>
+      ) : null}
+      {mountedTabs.has('contractor-costs') ? (
+        <div className={tab === 'contractor-costs' ? undefined : 'hidden'}>
+          <ContractorWorkshopCosts fa={fa} projectId={projectId} refreshToken={tabTokens['contractor-costs']} />
+        </div>
+      ) : null}
+      {mountedTabs.has('employer-purchases') ? (
+        <div className={tab === 'employer-purchases' ? undefined : 'hidden'}>
+          <EmployerPurchases projectId={projectId} refreshToken={tabTokens['employer-purchases']} />
+        </div>
+      ) : null}
     </div>
   )
 }
