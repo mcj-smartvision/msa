@@ -7,25 +7,13 @@
  */
 
 import { redirect } from 'next/navigation'
-import { createClient } from '@/shared/lib/supabase/server'
 import { loadRolePageData } from '@/shared/lib/dashboard/load-role-page'
 import { requireRolePageAccess } from '@/shared/lib/dashboard/role-page-guard'
 import { AccountantNativeApp } from '@/features/finance/components/accountant-native-app'
 
 /** Android / mobile accountant shell — full financial dashboard over the internet. */
 export default async function AccountantNativeAppPage() {
-  const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user?.email) redirect('/login?redirect=/accountant-app')
-
-  const { context, projectOptions, activeProjectId, viewAs } = await loadRolePageData(
-    supabase,
-    user.id,
-    user.email
-  )
+  const { context, projectOptions, activeProjectId, viewAs } = await loadRolePageData()
 
   if (context.isFirstLogin) redirect('/first-login')
   requireRolePageAccess(context, viewAs, '/accountant-app', { dashboard: 'accountant' })

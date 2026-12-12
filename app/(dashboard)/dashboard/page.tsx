@@ -7,20 +7,12 @@
  */
 
 import { redirect } from 'next/navigation'
-import { createClient } from '@/shared/lib/supabase/server'
 import { loadRolePageData } from '@/shared/lib/dashboard/load-role-page'
 import { resolvePostLoginPath } from '@/shared/lib/dashboard/redirect'
 import { DashboardClient } from '@/features/dashboard/components/dashboard-client'
 
 export default async function DashboardPage() {
-  const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user?.email) redirect('/login')
-
-  const { context } = await loadRolePageData(supabase, user.id, user.email)
+  const { context } = await loadRolePageData()
   const postLogin = resolvePostLoginPath(context)
 
   if (postLogin === '/first-login') redirect('/first-login')

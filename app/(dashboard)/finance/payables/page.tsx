@@ -7,25 +7,13 @@
  */
 
 import { redirect } from 'next/navigation'
-import { createClient } from '@/shared/lib/supabase/server'
 import { loadRolePageData } from '@/shared/lib/dashboard/load-role-page'
 import { requireRolePageAccess } from '@/shared/lib/dashboard/role-page-guard'
 import { ContractorPayables } from '@/features/finance/components/contractor-payables'
 
 /** بدهی پیمانکاران — liabilities tracked separately from expense recognition */
 export default async function FinancePayablesPage() {
-  const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user?.email) redirect('/login')
-
-  const { context, projectOptions, activeProjectId, viewAs } = await loadRolePageData(
-    supabase,
-    user.id,
-    user.email
-  )
+  const { context, projectOptions, activeProjectId, viewAs } = await loadRolePageData()
 
   if (context.isFirstLogin) redirect('/first-login')
 

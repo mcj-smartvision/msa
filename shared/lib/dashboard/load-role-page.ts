@@ -3,11 +3,15 @@
  * @purpose منطق دامنه — زیرساخت مشترک سامانه (load-role-page)
  * @safe-to-edit CAREFUL
  * @affects زیرساخت مشترک سامانه
- * @depends-on shared/lib/dashboard/user-context, shared/lib/dashboard/view-as, shared/lib/dashboard/roles, shared/lib/project/project-cookie, shared/lib/project/resolve-active-project, shared/types/dashboard
+ * @depends-on shared/lib/supabase/server, shared/lib/request-cache, shared/lib/dashboard/user-context, shared/lib/dashboard/view-as, shared/lib/dashboard/roles, shared/lib/project/project-cookie, shared/lib/project/resolve-active-project, shared/types/dashboard, features/admin/lib/access
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { getRequestAuth } from '@/shared/lib/supabase/server'
+import { requestCache } from '@/shared/lib/request-cache'
+import { isSystemAdmin } from '@/features/admin/lib/access'
 import { fetchDashboardUserContext } from '@/shared/lib/dashboard/user-context'
 import { resolveViewAsRole, type ViewAsRole } from '@/shared/lib/dashboard/view-as'
 import { resolvePrimaryRole } from '@/shared/lib/dashboard/roles'
@@ -16,6 +20,8 @@ import { resolveActiveProjectId } from '@/shared/lib/project/resolve-active-proj
 import type { DashboardUserContext } from '@/shared/types/dashboard'
 
 export interface RolePageData {
+  /** Request Supabase client (same instance on every call in the request). */
+  supabase: SupabaseClient
   context: DashboardUserContext
   projectOptions: { id: string; name: string }[]
   activeProjectId: string | null
@@ -23,6 +29,8 @@ export interface RolePageData {
   viewAs: ViewAsRole | null
   /** Signed-in account (always the admin, even while previewing). */
   account: { id: string; email: string; name: string }
+  /** Signed-in account is a system admin (even while previewing). */
+  isAdmin: boolean
 }
 
 /** Project list for header switcher and role dashboards. */
@@ -50,18 +58,22 @@ export async function buildProjectOptions(
   return projectOptions
 }
 
-/** Shared loader for role dashboards (matches storekeeper page pattern). */
-export async function loadRolePageData(
-  supabase: SupabaseClient,
-  userId: string,
-  email: string,
-  /** Already-resolved admin flag (e.g. from the dashboard layout). */
-  knownAdmin?: boolean
-): Promise<RolePageData> {
+/**
+ * Shared loader for role dashboards (matches storekeeper page pattern).
+ * Memoized per request: the dashboard layout and the page load it one time.
+ */
+export const loadRolePageData = requestCache(async (): Promise<RolePageData> => {
+  const { supabase, user } = await getRequestAuth()
+  if (!user?.email) redirect('/login')
+
+  const userId = user.id
+  const email = user.email
   const cookieProjectId = cookies().get(PROJECT_COOKIE)?.value ?? null
 
+  const isAdmin = await isSystemAdmin(supabase, userId)
+
   // Admin preview: render the selected position's project data, but keep the admin signed in.
-  const viewAs = await resolveViewAsRole(supabase, userId, email, knownAdmin)
+  const viewAs = await resolveViewAsRole(supabase, userId, email, isAdmin)
   const dataUserId = viewAs?.memberUserId ?? userId
   const preferredProjectId = viewAs ? viewAs.projectId : cookieProjectId
 
@@ -71,7 +83,7 @@ export async function loadRolePageData(
     email,
     preferredProjectId,
     // The previewed member is never an admin in view-as mode.
-    viewAs ? false : knownAdmin
+    viewAs ? false : isAdmin
   )
 
   const context: DashboardUserContext = viewAs
@@ -93,6 +105,7 @@ export async function loadRolePageData(
   const activeProjectId = resolveActiveProjectId(projectOptions, preferredProjectId)
 
   return {
+    supabase,
     context,
     projectOptions,
     activeProjectId,
@@ -102,5 +115,6 @@ export async function loadRolePageData(
       email,
       name: viewAs?.adminName || base.fullName || email,
     },
+    isAdmin,
   }
-}
+})

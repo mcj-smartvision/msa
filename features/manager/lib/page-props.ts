@@ -8,7 +8,6 @@
 
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { createClient } from '@/shared/lib/supabase/server'
 import { loadRolePageData } from '@/shared/lib/dashboard/load-role-page'
 import { hasRoleDashboardAccess } from '@/features/schedule/lib/access'
 import { leavePositionPreview } from '@/shared/lib/dashboard/role-page-guard'
@@ -30,18 +29,8 @@ export async function loadManagerPageProps(
   /** Path of the manager page, so leaving an admin position preview returns here. */
   path = '/dashboard/manager'
 ): Promise<ManagerPageProps> {
-  const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user?.email) redirect('/login')
-
-  const { context, projectOptions, activeProjectId, viewAs } = await loadRolePageData(
-    supabase,
-    user.id,
-    user.email
-  )
+  const { context, projectOptions, activeProjectId, viewAs, account } =
+    await loadRolePageData()
 
   // The manager dashboard belongs to the admin, not to a previewed position: leave the preview
   // first, otherwise the previewed role has no manager access and the page bounces to /dashboard.
@@ -63,7 +52,7 @@ export async function loadManagerPageProps(
     user: {
       id: context.userId,
       name: context.fullName || context.email,
-      email: user.email,
+      email: account.email,
       roleLabel,
       isAdmin: context.isSystemAdmin,
     },
