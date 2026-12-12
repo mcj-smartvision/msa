@@ -13,10 +13,11 @@ import {
   NOTIFY_SEND_TIMEOUT_MS,
   NOTIFY_TIME_BUDGET_MS,
 } from '@/features/notifications/lib/config'
-import { enqueueAndSend } from '@/features/notifications/lib/outbox'
+import { enqueueAndSend, ensureOutboxRow } from '@/features/notifications/lib/outbox'
 import {
   getAdminUserIds,
   getConnection,
+  getConnectedRecipients,
   getRoleRecipientIds,
 } from '@/features/notifications/lib/recipients'
 import type { NotificationEventType } from '@/features/notifications/lib/types'
@@ -29,6 +30,8 @@ export interface NotifyInput {
   link?: string | null
   projectId?: string | null
   dedupeKey?: string | null
+  replyMarkup?: unknown
+  editOnDuplicate?: boolean
 }
 
 export interface NotifyEventResult {
@@ -86,6 +89,8 @@ export async function deliverToUser(
         text: input.text,
         link: input.link ?? null,
         dedupeKey: input.dedupeKey ?? null,
+        replyMarkup: input.replyMarkup,
+        editOnDuplicate: input.editOnDuplicate,
       },
       { timeoutMs: options?.timeoutMs }
     )
@@ -197,6 +202,77 @@ export async function notifyEvent(
   input: NotifyInput & { actorId?: string | null; extraRecipientIds?: string[] }
 ): Promise<NotifyEventResult> {
   return withinBudget(fanOutEvent(client, input), NOTIFY_TIME_BUDGET_MS, emptyCounts())
+}
+
+/**
+ * Queue-only fan-out: resolves recipients, writes one outbox row per
+ * connected recipient and returns. No Telegram call happens here, so the
+ * caller's response never waits on Telegram. The cron (processOutbox)
+ * sends the rows, editing the stored message on a re-submit. Never throws.
+ */
+export async function queueEvent(
+  client: SupabaseClient,
+  input: NotifyInput & { actorId?: string | null; extraRecipientIds?: string[]; queueTimeoutMs?: number }
+): Promise<NotifyEventResult> {
+  const counts = emptyCounts()
+  try {
+    const projectId = input.projectId ?? null
+    const roles = await resolveRuleRoles(client, String(input.eventType), projectId)
+    const recipients = new Set<string>()
+    if (input.actorId) recipients.add(input.actorId)
+    for (const id of input.extraRecipientIds ?? []) recipients.add(id)
+    if (projectId && roles.length > 0) {
+      const roleIds = await Promise.all(
+        roles.map((role) => getRoleRecipientIds(client, role, projectId).catch(() => [] as string[]))
+      )
+      for (const ids of roleIds) for (const id of ids) recipients.add(id)
+    }
+    if (recipients.size === 0) return counts
+
+    const connected = await getConnectedRecipients(client, [...recipients], String(input.eventType))
+    counts.skipped += recipients.size - connected.length
+
+    const queueOne = async (userId: string, chatId: string): Promise<'sent' | 'skipped' | 'failed'> => {
+      try {
+        await withinBudget(
+          ensureOutboxRow(client, {
+            recipientId: userId,
+            chatId,
+            eventType: String(input.eventType),
+            projectId,
+            text: input.text,
+            link: input.link ?? null,
+            dedupeKey: input.dedupeKey ?? null,
+            replyMarkup: input.replyMarkup,
+            editOnDuplicate: input.editOnDuplicate,
+          }),
+          input.queueTimeoutMs ?? 1500,
+          null
+        ).then((value) => {
+          if (value === null) throw new Error('queue timeout')
+        })
+        counts.sent += 1
+        return 'sent'
+      } catch {
+        counts.failed += 1
+        return 'failed'
+      }
+    }
+
+    let cursor = 0
+    const runWorker = async (): Promise<void> => {
+      while (cursor < connected.length) {
+        const current = connected[cursor]
+        cursor += 1
+        await queueOne(current.userId, current.chatId)
+      }
+    }
+    const workers = Math.min(NOTIFY_CONCURRENCY, connected.length)
+    await Promise.all(Array.from({ length: workers }, () => runWorker()))
+    return counts
+  } catch {
+    return counts
+  }
 }
 
 /** Send to platform admins (used for the optional admin login watch). */

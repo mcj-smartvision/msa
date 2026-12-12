@@ -49,6 +49,8 @@ export interface OutboxRow {
   last_error: string | null
   created_at: string
   sent_at: string | null
+  telegram_chat_id?: string | null
+  telegram_message_id?: number | null
 }
 
 export interface DeliveryResult {
@@ -57,6 +59,8 @@ export interface DeliveryResult {
   error?: string
   /** True when the channel says this recipient can no longer be reached (e.g. bot blocked). */
   disableConnection?: boolean
+  /** Telegram message id when the channel returned one (for later edits). */
+  messageId?: number
 }
 
 export interface NotificationTarget {

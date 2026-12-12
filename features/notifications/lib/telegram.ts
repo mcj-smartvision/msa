@@ -79,6 +79,22 @@ export async function sendTelegramMessage(
   return callTelegram('sendMessage', payload, { timeoutMs: options?.timeoutMs })
 }
 
+export async function editTelegramMessage(
+  chatId: string | number,
+  messageId: number,
+  text: string,
+  options?: { replyMarkup?: unknown; timeoutMs?: number }
+): Promise<TelegramResult> {
+  const payload: Record<string, unknown> = {
+    chat_id: chatId,
+    message_id: messageId,
+    text,
+    parse_mode: 'HTML',
+  }
+  if (options?.replyMarkup) payload.reply_markup = options.replyMarkup
+  return callTelegram('editMessageText', payload, { timeoutMs: options?.timeoutMs })
+}
+
 export async function answerCallbackQuery(callbackQueryId: string, text?: string): Promise<void> {
   await callTelegram('answerCallbackQuery', {
     callback_query_id: callbackQueryId,

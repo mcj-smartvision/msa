@@ -6,7 +6,7 @@
  * @depends-on features/notifications/lib/telegram, features/notifications/lib/types
  */
 
-import { sendTelegramMessage } from '@/features/notifications/lib/telegram'
+import { editTelegramMessage, sendTelegramMessage } from '@/features/notifications/lib/telegram'
 import type {
   DeliveryResult,
   NotificationChannel,
@@ -19,7 +19,13 @@ export interface NotificationAdapter {
   send(
     target: NotificationTarget,
     text: string,
-    options?: { timeoutMs?: number }
+    options?: { timeoutMs?: number; replyMarkup?: unknown }
+  ): Promise<DeliveryResult>
+  edit?(
+    target: NotificationTarget,
+    messageId: number,
+    text: string,
+    options?: { timeoutMs?: number; replyMarkup?: unknown }
   ): Promise<DeliveryResult>
 }
 
@@ -30,8 +36,36 @@ const telegramAdapter: NotificationAdapter = {
     if (!target.chatId) {
       return { ok: false, skipped: true, error: 'not connected' }
     }
-    const result = await sendTelegramMessage(target.chatId, text, { timeoutMs: options?.timeoutMs })
-    if (result.ok) return { ok: true, skipped: false }
+    const result = await sendTelegramMessage(target.chatId, text, {
+      timeoutMs: options?.timeoutMs,
+      replyMarkup: options?.replyMarkup,
+    })
+    if (result.ok) {
+      const sent = result.result as { message_id?: unknown } | null
+      const messageId = sent?.message_id != null ? Number(sent.message_id) : undefined
+      return {
+        ok: true,
+        skipped: false,
+        ...(messageId != null && Number.isFinite(messageId) ? { messageId } : {}),
+      }
+    }
+    const failed = result as { error: string; blocked?: boolean }
+    return {
+      ok: false,
+      skipped: false,
+      error: failed.error,
+      disableConnection: failed.blocked === true,
+    }
+  },
+  async edit(target, messageId, text, options) {
+    if (!target.chatId) {
+      return { ok: false, skipped: true, error: 'not connected' }
+    }
+    const result = await editTelegramMessage(target.chatId, messageId, text, {
+      timeoutMs: options?.timeoutMs,
+      replyMarkup: options?.replyMarkup,
+    })
+    if (result.ok) return { ok: true, skipped: false, messageId }
     const failed = result as { error: string; blocked?: boolean }
     return {
       ok: false,
