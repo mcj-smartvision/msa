@@ -234,22 +234,19 @@ export async function queueEvent(
 
     const queueOne = async (userId: string, chatId: string): Promise<'sent' | 'skipped' | 'failed'> => {
       try {
-        await withinBudget(
-          ensureOutboxRow(client, {
-            recipientId: userId,
-            chatId,
-            eventType: String(input.eventType),
-            projectId,
-            text: input.text,
-            link: input.link ?? null,
-            dedupeKey: input.dedupeKey ?? null,
-            replyMarkup: input.replyMarkup,
-            editOnDuplicate: input.editOnDuplicate,
-          }),
-          input.queueTimeoutMs ?? 1500,
-          null
-        ).then((value) => {
-          if (value === null) throw new Error('queue timeout')
+        // Await the DB write fully: racing processOutbox against a timed-out
+        // (but still running) ensureOutboxRow let the sender run before the
+        // row existed, and the late write then overwrote the sent state.
+        await ensureOutboxRow(client, {
+          recipientId: userId,
+          chatId,
+          eventType: String(input.eventType),
+          projectId,
+          text: input.text,
+          link: input.link ?? null,
+          dedupeKey: input.dedupeKey ?? null,
+          replyMarkup: input.replyMarkup,
+          editOnDuplicate: input.editOnDuplicate,
         })
         counts.sent += 1
         return 'sent'

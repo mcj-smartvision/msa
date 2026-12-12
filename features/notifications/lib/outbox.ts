@@ -349,24 +349,24 @@ export async function ensureOutboxRow(
 
   if (!error) {
     // Upsert merges into the existing row on conflict and keeps its old
-    // status/message id. A re-submit must re-queue the row so processOutbox
-    // edits the stored Telegram message instead of leaving it pending.
+    // status/message id. Re-queue by (dedupe_key, recipient_id) so
+    // processOutbox edits the stored Telegram message instead of leaving
+    // it stuck pending. For a brand-new row this update is a no-op in
+    // effect (same values), kept for one code path.
     if (input.dedupeKey) {
-      const existing = await findExistingOutboxRow(client, input.dedupeKey, input.recipientId)
-      if (existing) {
-        await client
-          .from('notification_outbox')
-          .update({
-            text: input.text,
-            link: input.link ?? null,
-            telegram_chat_id: input.chatId,
-            ...(input.replyMarkup != null ? { reply_markup: input.replyMarkup } : {}),
-            status: 'pending' as OutboxStatus,
-            attempts: 0,
-          } as never)
-          .eq('id', existing.id)
-        return { enqueued: 0, updated: 1 }
-      }
+      await client
+        .from('notification_outbox')
+        .update({
+          text: input.text,
+          link: input.link ?? null,
+          telegram_chat_id: input.chatId,
+          ...(input.replyMarkup != null ? { reply_markup: input.replyMarkup } : {}),
+          status: 'pending' as OutboxStatus,
+          attempts: 0,
+        } as never)
+        .eq('dedupe_key', input.dedupeKey)
+        .eq('recipient_id', input.recipientId)
+      return { enqueued: 0, updated: 1 }
     }
     return { enqueued: data?.length ?? 0, updated: 0 }
   }
