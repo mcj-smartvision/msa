@@ -12,6 +12,7 @@ const nextConfig = {
     serverActions: {
       bodySizeLimit: '12mb',
     },
+    instrumentationHook: true,
   },
   // Work around a Windows-only Next.js bug where fs.readlink() on a regular file
   // throws EISDIR instead of EINVAL/ENOENT, crashing the build's trace plugin.

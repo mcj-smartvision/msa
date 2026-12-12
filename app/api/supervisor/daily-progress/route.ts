@@ -20,6 +20,7 @@ import { persistSupervisorPhysicalProgress } from '@/features/supervisor/lib/per
 import { fetchDailyReportMeta, upsertDailyReportMeta } from '@/features/supervisor/lib/persist-daily-report-meta'
 import { parseWeatherSnapshot } from '@/features/weather/lib/report-stamp'
 import { WorkshopError } from '@/features/workshop/lib/domain'
+import { sendAlert } from '@/shared/lib/monitoring/alert'
 import { workshopErrorResponse } from '@/features/workshop/lib/service'
 
 /**
@@ -217,9 +218,10 @@ export async function DELETE(request: NextRequest) {
  * Writes physical progress into project_tasks / workshop_packages for schedule EDIT + SEND.
  */
 export async function POST(request: NextRequest) {
+  let projectId = ''
   try {
     const body = await request.json()
-    const projectId = String(body.projectId ?? '')
+    projectId = String(body.projectId ?? '')
     const reportDate =
       typeof body.reportDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.reportDate)
         ? body.reportDate
@@ -248,6 +250,20 @@ export async function POST(request: NextRequest) {
       percentComplete: Number(row.percentComplete),
       reportDate,
     }))
+
+    // Monitoring: invalid progress values
+    for (const u of updates) {
+      if (u.percentComplete > 100 || u.percentComplete < 0) {
+        sendAlert({
+          severity: 'warning',
+          source: 'progress',
+          title: `درصد پیشرفت نامعتبر (${u.percentComplete}%)`,
+          details: `activityId=${u.activityId}, reportDate=${reportDate}`,
+          projectId,
+          dedupeKey: `progress:invalid:${projectId}:${u.activityId}:${reportDate}`,
+        })
+      }
+    }
 
     const result = await persistSupervisorPhysicalProgress(supabase, projectId, user.id, updates)
 
@@ -300,6 +316,18 @@ export async function POST(request: NextRequest) {
     if (error instanceof WorkshopError) return workshopErrorResponse(error)
     const message = error instanceof Error ? error.message : 'ذخیره پیشرفت ناموفق بود'
     console.error('[supervisor/daily-progress]', message, error)
+    try {
+      sendAlert({
+        severity: 'warning',
+        source: 'progress',
+        title: 'شکست ثبت پیشرفت',
+        details: message,
+        projectId,
+        dedupeKey: `progress:fail:${projectId}:${message.slice(0, 60)}`,
+      })
+    } catch {
+      /* ignore */
+    }
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }

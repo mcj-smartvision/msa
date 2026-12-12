@@ -9,6 +9,7 @@
 import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
 import { LocaleProvider } from '@/shared/components/i18n/locale-provider'
+import { MonitoringClientProvider } from '@/shared/components/monitoring-client-provider'
 import { ScheduleCalendarProvider } from '@/features/schedule/components/schedule-calendar-provider'
 import { LOCALE_COOKIE } from '@/shared/lib/i18n/locale-cookie'
 import { isRtlLocale, normalizeLocale } from '@/features/project-init/lib/i18n/utils'
@@ -30,7 +31,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={initialLocale} dir={dir} className={appFont.variable} suppressHydrationWarning>
       <body className={`${appFont.className} min-h-screen bg-background font-sans antialiased`}>
         <LocaleProvider initialLocale={initialLocale}>
-          <ScheduleCalendarProvider>{children}</ScheduleCalendarProvider>
+          <MonitoringClientProvider>
+            <ScheduleCalendarProvider>{children}</ScheduleCalendarProvider>
+          </MonitoringClientProvider>
         </LocaleProvider>
       </body>
     </html>

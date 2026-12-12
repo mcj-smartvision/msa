@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/shared/lib/supabase/server'
 import { isSystemAdmin } from '@/features/admin/lib/access'
 import { importMspScheduleToProject } from '@/features/schedule/lib/msp-import'
+import { sendAlert } from '@/shared/lib/monitoring/alert'
 
 /**
  * POST /api/schedule/import-msp
@@ -19,6 +20,7 @@ import { importMspScheduleToProject } from '@/features/schedule/lib/msp-import'
  * otherwise → commit import (blocked if cycle detected)
  */
 export async function POST(request: NextRequest) {
+  let projectId = ''
   try {
     const supabase = createClient()
     const {
@@ -31,7 +33,7 @@ export async function POST(request: NextRequest) {
 
     const admin = await isSystemAdmin(supabase, user.id)
     const formData = await request.formData()
-    const projectId = String(formData.get('project_id') ?? '')
+    projectId = String(formData.get('project_id') ?? '')
     const file = formData.get('file')
     const dryRun =
       String(formData.get('dry_run') ?? '') === '1' ||
@@ -76,9 +78,34 @@ export async function POST(request: NextRequest) {
       { dryRun: shouldDryRun }
     )
 
+    // Monitoring: cycle detection (blocked import)
+    if ((result as any)?.report?.blocked) {
+      const cycleMsg = (result as any)?.report?.issues?.find?.((i: any) => i.code === 'CYCLE')?.message
+      sendAlert({
+        severity: 'warning',
+        source: 'import',
+        title: 'حلقه در وابستگی‌های برنامه زمان‌بندی',
+        details: cycleMsg ?? 'Import متوقف شد.',
+        projectId,
+        dedupeKey: `import:cycle:${projectId}`,
+      })
+    }
+
     return NextResponse.json(result)
   } catch (error) {
     const message = error instanceof Error ? error.message : 'MSP import failed'
+    try {
+      sendAlert({
+        severity: 'warning',
+        source: 'import',
+        title: 'شکست Import برنامه زمان‌بندی',
+        details: message,
+        projectId: projectId || undefined,
+        dedupeKey: `import:fail:${projectId}:${message.slice(0, 60)}`,
+      })
+    } catch {
+      /* ignore */
+    }
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }
