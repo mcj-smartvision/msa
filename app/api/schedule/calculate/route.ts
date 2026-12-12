@@ -12,6 +12,12 @@ import { isSystemAdmin } from '@/features/admin/lib/access'
 import { runProjectCpmCalculation } from '@/features/schedule/lib/run-project-cpm'
 import { sendAlert } from '@/shared/lib/monitoring/alert'
 
+// این route وابسته به cookies (ورود کاربر) است — هرگز استاتیک ساخته نشود
+// بدون این خط، Next.js در build می‌کوشد آن را statically render کند و
+// خطای DynamicServerError به‌صورت هشدار اشتباه CPM به تلگرام می‌رود.
+export const dynamic = 'force-dynamic'
+export const maxDuration = 60
+
 /**
  * GET /api/schedule/calculate?projectId=...
  * Runs day-based CPM, upserts schedule_calculations, inserts float_history,

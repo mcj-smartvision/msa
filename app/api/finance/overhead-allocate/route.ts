@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
+
+export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 import { createClient } from '@/shared/lib/supabase/server'
 import { assertProjectAccess, requireUser } from '@/features/site-ops/lib/auth'
 import { runOverheadAllocation } from '@/features/finance/lib/overhead-allocation-run'

@@ -7,6 +7,9 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
+
+export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 import { createClient } from '@/shared/lib/supabase/server'
 import { createServiceClient } from '@/shared/lib/supabase/service'
 import { notifyEvent } from '@/features/notifications/lib/notify'
