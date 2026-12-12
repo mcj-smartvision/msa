@@ -194,24 +194,25 @@ export function MonitoringCenter({ initialEvents, initialHealth, initialLatestHe
       key={e.id}
       type="button"
       onClick={() => openSelected(e)}
-      className="flex w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-right text-xs hover:bg-slate-50"
+      className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-right text-xs hover:bg-slate-50"
     >
-      <span className="text-base">{SEVERITY_FA[e.severity]?.emoji}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium text-slate-800">{e.title}</span>
-        <span className="block truncate text-[10px] text-slate-400">
+      <span className="shrink-0 text-base">{SEVERITY_FA[e.severity]?.emoji}</span>
+      <span className="min-w-0 flex-1 basis-40">
+        <span className="block truncate font-medium text-slate-800" title={e.title}>{e.title}</span>
+        <span className="block truncate text-[10px] text-slate-400" title={`${e.source} · ${faDateTime(e.first_seen_at)}`}>
           {e.source}
-          {e.project_id ? ` · ${projectNames.get(e.project_id) ?? ''}` : ''} · {faDateTime(e.first_seen_at)} · تکرار{' '}
-          {faNumber(e.occurrence_count)}
+          {e.project_id ? ` · ${projectNames.get(e.project_id) ?? ''}` : ''} · {faRelative(e.first_seen_at) === 'همین الان' ? faDateTime(e.first_seen_at) : `${faDateTime(e.first_seen_at)} (${faRelative(e.first_seen_at)})`} · تکرار {faNumber(e.occurrence_count)}
         </span>
       </span>
-      {severityBadge(e.severity)}
-      {e.acknowledged ? (
-        <span className="shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">بررسی شد</span>
-      ) : (
-        <span className="shrink-0 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700">تأیید نشده</span>
-      )}
-      <span className="shrink-0 text-[10px] text-slate-400">{e.status === 'open' ? 'باز' : 'برطرف‌شده'}</span>
+      <span className="flex shrink-0 items-center gap-1">
+        {severityBadge(e.severity)}
+        {e.acknowledged ? (
+          <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">بررسی شد</span>
+        ) : (
+          <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700">تأیید نشده</span>
+        )}
+        <span className="text-[10px] text-slate-400">{e.status === 'open' ? 'باز' : 'برطرف‌شده'}</span>
+      </span>
     </button>
   )
 
@@ -265,9 +266,9 @@ export function MonitoringCenter({ initialEvents, initialHealth, initialLatestHe
             return (
               <div key={d.dateKey} className="flex flex-1 flex-col items-center gap-1" title={`${d.dateKey}: 🔴${d.critical} 🟠${d.warning} 🔵${d.info}`}>
                 <div className="flex h-24 w-full flex-col justify-end overflow-hidden rounded-sm bg-slate-50">
-                  <div className="bg-sky-400" style={{ height: `${(d.info / trendMax) * 100}%` }} />
-                  <div className="bg-orange-400" style={{ height: `${(d.warning / trendMax) * 100}%` }} />
                   <div className="bg-red-500" style={{ height: `${(d.critical / trendMax) * 100}%` }} />
+                  <div className="bg-orange-400" style={{ height: `${(d.warning / trendMax) * 100}%` }} />
+                  <div className="bg-sky-400" style={{ height: `${(d.info / trendMax) * 100}%` }} />
                 </div>
                 <span className="text-[9px] text-slate-400">{total > 0 ? faNumber(total) : ''}</span>
               </div>

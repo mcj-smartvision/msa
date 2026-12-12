@@ -36,6 +36,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: true })
     }
 
+    // خطاهای کتابخانه/رندر (React #422 و #425) را هشدار نکن — نویز هستند
+    const noisy = /Minified React error #\d+/.test(message)
+    if (noisy) {
+      return NextResponse.json({ ok: true, skipped: true })
+    }
+
     const key = `client:${userId}`
     if (isRateLimited(key)) {
       return NextResponse.json({ ok: true, rateLimited: true })
