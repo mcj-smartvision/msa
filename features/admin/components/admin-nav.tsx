@@ -19,6 +19,7 @@ Settings,
 ChevronDown,
 Bell,
 Send,
+HeartPulse,
 type LucideIcon,
 } from 'lucide-react'
 import { BrandLogo } from '@/shared/components/brand/brand-logo'
@@ -218,6 +219,12 @@ function AdminFlatNav({ compact }: { compact?: boolean }) {
         label="وضعیت اتصال تلگرام"
         icon={Send}
         active={linkActive('/admin/telegram')}
+      />
+      <FlatLink
+        href="/dashboard/monitoring"
+        label="مرکز پایش سیستم"
+        icon={HeartPulse}
+        active={linkActive('/dashboard/monitoring')}
       />
       <NavGroup
         label="اعلان‌ها"
