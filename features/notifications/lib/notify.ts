@@ -212,7 +212,7 @@ export async function notifyEvent(
  */
 export async function queueEvent(
   client: SupabaseClient,
-  input: NotifyInput & { actorId?: string | null; extraRecipientIds?: string[]; queueTimeoutMs?: number }
+  input: NotifyInput & { actorId?: string | null; extraRecipientIds?: string[] }
 ): Promise<NotifyEventResult> {
   const counts = emptyCounts()
   try {

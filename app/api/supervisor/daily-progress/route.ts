@@ -587,7 +587,6 @@ export async function POST(request: NextRequest) {
         dedupeKey,
         replyMarkup,
         editOnDuplicate: true,
-        queueTimeoutMs: 1500,
       })
       // Send inline with a short budget: on Vercel a fire-and-forget promise
       // is frozen once the response is returned (the row would stay pending
