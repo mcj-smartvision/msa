@@ -3,7 +3,28 @@
 -- اجرا در Supabase SQL Editor (بعد از 126)
 -- ============================================
 
--- 1. ستون‌های تأیید روی monitoring_events
+-- 1. جدول رویدادها (اگر 126 اجرا نشده باشد؛ idempotent)
+CREATE TABLE IF NOT EXISTS public.monitoring_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  dedupe_key TEXT NOT NULL,
+  severity TEXT NOT NULL CHECK (severity IN ('critical','warning','info')),
+  source TEXT NOT NULL,
+  title TEXT NOT NULL,
+  details TEXT,
+  first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  occurrence_count INTEGER NOT NULL DEFAULT 1,
+  last_sent_at TIMESTAMPTZ,
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','resolved')),
+  resolved_at TIMESTAMPTZ,
+  project_id UUID
+);
+
+CREATE INDEX IF NOT EXISTS idx_monitoring_events_dedupe ON public.monitoring_events(dedupe_key);
+CREATE INDEX IF NOT EXISTS idx_monitoring_events_status ON public.monitoring_events(status);
+CREATE INDEX IF NOT EXISTS idx_monitoring_events_first_seen ON public.monitoring_events(first_seen_at DESC);
+
+-- ستون‌های تأیید روی monitoring_events
 ALTER TABLE public.monitoring_events
   ADD COLUMN IF NOT EXISTS acknowledged BOOLEAN NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS acknowledged_by UUID REFERENCES public.profiles(id),
