@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Calculator, Loader2, X } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
-import { faNumber, jalaliDate } from '@/features/manager/lib/format'
+import { faNumber, faNumberUpTo, jalaliDate } from '@/features/manager/lib/format'
 import type { ExplainedCumulativeProgress } from '@/features/project-controls/lib/cumulative-progress'
 import { CUMULATIVE_COPY, MANAGER_PUNCT } from '@/features/manager/config'
 
@@ -177,7 +177,7 @@ function Body({ data, card }: { data: ExplainedCumulativeProgress; card: { plann
                     {r.kind === 'package' ? <span className="ms-1 rounded bg-slate-100 px-1 text-[10px] text-slate-500">{CUMULATIVE_COPY.pkg}</span> : null}
                     {r.actual_source === 'no_record' ? <span className="ms-1 rounded bg-amber-100 px-1 text-[10px] text-amber-800">{CUMULATIVE_COPY.noRecord}</span> : null}
                   </td>
-                  <td className="text-left">{faNumber(r.weight, byWeight ? 2 : 0)}</td>
+                  <td className="text-left">{byWeight ? faNumberUpTo(r.weight, 4) : faNumber(r.weight, 0)}</td>
                   <td className="text-left text-slate-600">{pct(r.weight_percentage, 2)}</td>
                   <td className="text-left">{pct(r.planned_progress, 1)}</td>
                   <td className={cn('text-left', r.actual_progress + 0.05 < r.planned_progress ? 'text-rose-600' : 'text-slate-800')}>
@@ -191,7 +191,7 @@ function Body({ data, card }: { data: ExplainedCumulativeProgress; card: { plann
             <tfoot className="border-t-2 border-slate-300 bg-orange-50 font-bold tabular-nums">
               <tr className="[&>td]:px-2 [&>td]:py-2">
                 <td colSpan={2} className="text-right text-slate-800">{CUMULATIVE_COPY.total}</td>
-                <td className="text-left">{faNumber(data.total_weight, byWeight ? 2 : 0)}</td>
+                <td className="text-left">{byWeight ? faNumberUpTo(data.total_weight, 4) : faNumber(data.total_weight, 0)}</td>
                 <td className="text-left">{pct(totals.share, 2)}</td>
                 <td />
                 <td />

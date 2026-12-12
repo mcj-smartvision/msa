@@ -22,6 +22,15 @@ export function faPercent(value: number, fractionDigits = 1): string {
   return `${faNumber(value, fractionDigits)}٪`
 }
 
+/**
+ * Small decimals such as activity weights (0.036) and weighted sums.
+ * Keeps up to `digits` decimals and no forced zeros, so a small value never
+ * turns into 0 while its money result is not zero.
+ */
+export function faNumberUpTo(value: number, digits = 4): string {
+  return value.toLocaleString('fa-IR-u-nu-latn', { maximumFractionDigits: digits })
+}
+
 /** Short Toman amount for cards (e.g. «1.2 میلیارد تومان»); the exact value belongs in detail pages. */
 export function compactToman(value: number): string {
   const abs = Math.abs(value)

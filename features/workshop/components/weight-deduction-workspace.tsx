@@ -40,8 +40,9 @@ import { cn } from '@/shared/lib/utils'
 import { todayTehranIso } from '@/shared/lib/time/tehran'
 import { WORKSHOP_COPY } from '@/features/workshop/lib/ui-copy'
 
+/** Up to 4 decimals: a small weight (0.036) must not print as 0.04 or 0. */
 function shownNumber(value: number): string {
-  return String(Math.round(value * 100) / 100)
+  return String(Math.round(value * 10000) / 10000)
 }
 
 function earnedTone(earned: number | null | undefined, planned: number): string {
@@ -106,7 +107,7 @@ function earnedOriginText(
   const weight = row.weight ?? 0
   const percent = row.physicalPercent
   if (percent == null) return WORKSHOP_COPY.weight.noPhysical;
-  const product = Math.round(((weight * percent) / 100) * 100) / 100
+  const product = (weight * percent) / 100
   const plannedHere = plannedByMonth[monthIndex] ?? 0
   const plannedUpToNow = plannedByMonth.slice(0, currentMonthIndex + 1)
   const plannedSum = plannedUpToNow.reduce((sum, value) => sum + (value || 0), 0)

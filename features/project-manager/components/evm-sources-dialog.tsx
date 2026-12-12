@@ -127,7 +127,7 @@ function ActivityTable({ s }: { s: ProjectEvmSnapshot }) {
               </td>
               <td className="px-2 py-1.5 tabular-nums" dir="ltr">
                 {byWeight
-                  ? `${a.weight.toFixed(2)}% × ${n(s.projectBudget ?? 0)} = ${n(a.budget)}`
+                  ? `${String(Math.round(a.weight * 10000) / 10000)}% × ${n(s.projectBudget ?? 0)} = ${n(a.budget)}`
                   : `${a.quantity} × ${n(a.unitPrice)} = ${n(a.budget)}`}
               </td>
               <td className="px-2 py-1.5 tabular-nums">

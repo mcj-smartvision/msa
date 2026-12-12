@@ -11,7 +11,8 @@ export function formatScheduleWeightDisplay(value: number | null | undefined): s
   if (value == null || !Number.isFinite(value)) return '—'
   const v = Number(value)
   if (v <= 0) return '0'
-  return `${v.toFixed(2).replace(/\.?0+$/, '')}%`
+  // Up to 4 decimals: a small weight (0.036) must not print as 0.04 or 0.
+  return `${v.toFixed(4).replace(/\.?0+$/, '')}%`
 }
 
 const PACKAGE_WEIGHT_NOTE_TAG = '\u001eSPW:'

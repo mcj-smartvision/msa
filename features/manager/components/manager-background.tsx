@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AlertTriangle, ArrowRight, BookOpen, Calculator, CalendarClock, HardHat, Layers, Sigma } from 'lucide-react'
 import type { ProjectEvmActivityRow, ProjectEvmSnapshot } from '@/features/evm/lib/load-project-evm'
 import type { ManagerOverview } from '@/features/manager/lib/overview-types'
-import { compactToman, faNumber, faPercent, jalaliDate, jalaliDateTime } from '@/features/manager/lib/format'
+import { compactToman, faNumber, faNumberUpTo, faPercent, jalaliDate, jalaliDateTime } from '@/features/manager/lib/format'
 import { readProjectDailyProgress } from '@/features/supervisor/lib/daily-progress-storage'
 import { useStoreProgress } from '@/features/project-store/use-store-progress'
 import {
@@ -218,11 +218,16 @@ function CumulativeCard({
         </MathBlock>
         <Table
           head={[BACKGROUND_COPY.cols.activity, BACKGROUND_COPY.cols.weight, BACKGROUND_COPY.cols.physical, BACKGROUND_COPY.cols.wxp]}
-          rows={rows.map((a) => [activityLabel(a), n(a.weight), faPercent(a.physicalPercent, 1), n(a.weight * a.physicalPercent)])}
-          foot={[BACKGROUND_COPY.total, n(totalWeight), '', n(totalDone)]}
+          rows={rows.map((a) => [
+            activityLabel(a),
+            faNumberUpTo(a.weight),
+            faPercent(a.physicalPercent, 1),
+            faNumberUpTo(a.weight * a.physicalPercent),
+          ])}
+          foot={[BACKGROUND_COPY.total, faNumberUpTo(totalWeight), '', faNumberUpTo(totalDone)]}
         />
         <div className="grid gap-2 sm:grid-cols-3">
-          <Result label={BACKGROUND_COPY.calc} value={`${n(totalDone)} ÷ ${n(totalWeight)}`} />
+          <Result label={BACKGROUND_COPY.calc} value={`${faNumberUpTo(totalDone)} ÷ ${faNumberUpTo(totalWeight)}`} />
           <Result label={BACKGROUND_COPY.result} value={result == null ? '—' : faPercent(result, 2)} />
           <Result label={BACKGROUND_COPY.cardValue} value={cardValue == null ? '—' : faPercent(cardValue, 2)} />
         </div>
@@ -889,7 +894,7 @@ function DailyCard({ overview }: { overview: ManagerOverview }) {
             <Result label={BACKGROUND_COPY.windowStart} value={jalaliDateTime(d.windowStart)} />
             <Result label={BACKGROUND_COPY.plannedToday} value={faPercent(d.plannedPercent, 2)} note={d.baselineEnded ? BACKGROUND_COPY.baselineEnded : undefined} />
             <Result label={BACKGROUND_COPY.recorded24} value={faPercent(d.actualPercent, 2)} />
-            <Result label={BACKGROUND_COPY.fulfillment} value={d.fulfillmentPercent == null ? '—' : faPercent(d.fulfillmentPercent, 0)} />
+            <Result label={BACKGROUND_COPY.fulfillment} value={d.fulfillmentPercent == null ? '—' : faPercent(d.fulfillmentPercent, 1)} />
           </div>
           <p className="text-xs text-slate-600">
             {BACKGROUND_COPY.dailyMeta(faNumber(d.plannedActivities), faNumber(d.plannedReportedActivities), faNumber(d.reportedActivities), faNumber(d.overdueActivities))}
@@ -924,11 +929,11 @@ function PackageWeightsCard({ nodes }: { nodes: ScheduleTreeNode[] }) {
               const pct = Number(fields.physical_percent_complete ?? fields.percent_complete ?? 0)
               return [
                 index === 0 ? activityLabel({ wbs: node.wbs, name: node.name }) : '',
-                index === 0 ? n(parentWeight) : '',
+                index === 0 ? faNumberUpTo(parentWeight) : '',
                 pkg.name,
-                pkg.weightPercent == null ? BACKGROUND_COPY.noWeight : n(Number(pkg.weightPercent)),
-                faPercent(pct, 0),
-                n(weights[index] ?? 0),
+                pkg.weightPercent == null ? BACKGROUND_COPY.noWeight : faNumberUpTo(Number(pkg.weightPercent)),
+                faPercent(pct, 1),
+                faNumberUpTo(weights[index] ?? 0),
               ]
             })
           })}
@@ -940,7 +945,7 @@ function PackageWeightsCard({ nodes }: { nodes: ScheduleTreeNode[] }) {
           const { issue } = resolveSiblingWeights(parentWeight, packages.map((p) => p.weightPercent))
           return (
             <p key={node.id} className={`text-xs ${issue ? 'text-amber-700' : 'text-emerald-700'}`}>
-              {node.wbs} {node.name}: {BACKGROUND_COPY.pkgSum(n(sum), n(parentWeight), issue ? issue.message_fa : BACKGROUND_COPY.compatible)}
+              {node.wbs} {node.name}: {BACKGROUND_COPY.pkgSum(faNumberUpTo(sum), faNumberUpTo(parentWeight), issue ? issue.message_fa : BACKGROUND_COPY.compatible)}
             </p>
           )
         })}
@@ -1016,7 +1021,7 @@ function SupervisorCard({
           rows={computed.rows.map(({ activity, used, source }) => [
             activityLabel({ wbs: activity.wbs, name: activity.name }),
             n(activity.progressWeight),
-            faPercent(activity.baselinePercentComplete ?? 0, 0),
+            faPercent(activity.baselinePercentComplete ?? 0, 1),
             faPercent(used, 1),
             source,
           ])}
