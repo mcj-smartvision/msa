@@ -589,9 +589,12 @@ export async function POST(request: NextRequest) {
         editOnDuplicate: true,
         queueTimeoutMs: 1500,
       })
-      // Best-effort immediate send inside this request without waiting for
-      // Telegram: rows stay pending and the cron finishes any remainder.
-      void processOutbox(service, 40, { dedupeKey }).catch((sendError) => {
+      // Send inline with a short budget: on Vercel a fire-and-forget promise
+      // is frozen once the response is returned (the row would stay pending
+      // until the daily cron). Awaiting here keeps the supervisor's answer
+      // fast (Telegram is capped by the budget) and reliable. A Telegram
+      // failure never reaches the supervisor: anything left stays pending.
+      await processOutbox(service, 40, { dedupeKey, budgetMs: 3_000 }).catch((sendError) => {
         console.error('[supervisor/daily-progress] outbox send', sendError)
       })
     } catch (notifyError) {

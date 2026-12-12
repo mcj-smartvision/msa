@@ -142,7 +142,8 @@ async function storeTelegramMessageId(
   client: SupabaseClient,
   outboxId: string,
   chatId: string,
-  messageId: number
+  messageId: number,
+  attempts?: number
 ): Promise<void> {
   await client
     .from('notification_outbox')
@@ -152,6 +153,7 @@ async function storeTelegramMessageId(
       status: 'sent',
       sent_at: new Date().toISOString(),
       last_error: null,
+      ...(attempts != null ? { attempts } : {}),
     } as never)
     .eq('id', outboxId)
 }
@@ -346,6 +348,26 @@ export async function ensureOutboxRow(
     .select('id')
 
   if (!error) {
+    // Upsert merges into the existing row on conflict and keeps its old
+    // status/message id. A re-submit must re-queue the row so processOutbox
+    // edits the stored Telegram message instead of leaving it pending.
+    if (input.dedupeKey) {
+      const existing = await findExistingOutboxRow(client, input.dedupeKey, input.recipientId)
+      if (existing) {
+        await client
+          .from('notification_outbox')
+          .update({
+            text: input.text,
+            link: input.link ?? null,
+            telegram_chat_id: input.chatId,
+            ...(input.replyMarkup != null ? { reply_markup: input.replyMarkup } : {}),
+            status: 'pending' as OutboxStatus,
+            attempts: 0,
+          } as never)
+          .eq('id', existing.id)
+        return { enqueued: 0, updated: 1 }
+      }
+    }
     return { enqueued: data?.length ?? 0, updated: 0 }
   }
 
@@ -372,10 +394,13 @@ export async function ensureOutboxRow(
 
   // Migration 128 not applied yet (no per-recipient unique index / columns):
   // fall back to a plain insert so the message still goes out once.
+  // 42P10 = ON CONFLICT target has no matching unique index (partial index
+  // left by migration 128 before 129) — plain insert + update is the fix.
   if (
-    /telegram_chat_id|telegram_message_id|reply_markup|dedupe_key,recipient_id|schema cache|Could not find the table/i.test(
+    /telegram_chat_id|telegram_message_id|reply_markup|dedupe_key,recipient_id|schema cache|Could not find the table|42P10|no unique or exclusion constraint/i.test(
       error.message
-    )
+    ) ||
+    (error as { code?: string }).code === '42P10'
   ) {
     const { telegram_chat_id: _c, reply_markup: _r, ...legacyRow } = toRow(input) as ReturnType<typeof toRow> & {
       telegram_chat_id?: string
@@ -533,11 +558,7 @@ async function sendPendingRow(
   if (result.ok) {
     const newMessageId = result.messageId ?? oldMessageId
     if (newMessageId != null && Number.isFinite(newMessageId)) {
-      await storeTelegramMessageId(client, row.id, chatId, newMessageId)
-      await client
-        .from('notification_outbox')
-        .update({ attempts } as never)
-        .eq('id', row.id)
+      await storeTelegramMessageId(client, row.id, chatId, newMessageId, attempts)
     } else {
       await client
         .from('notification_outbox')
