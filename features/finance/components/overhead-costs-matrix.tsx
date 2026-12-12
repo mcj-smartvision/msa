@@ -369,9 +369,10 @@ function formatToman(million: number): string {
 }
 
 function formatPct(value: number): string {
-  return value.toLocaleString('en-US', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
+  const rounded = Math.round(value * 10) / 10
+  return rounded.toLocaleString('en-US', {
+    minimumFractionDigits: Number.isInteger(rounded) ? 0 : 1,
+    maximumFractionDigits: 1,
   })
 }
 
