@@ -50,8 +50,8 @@ const money = (value: number) =>
   new Intl.NumberFormat('fa-IR').format(Math.round(value))
 
 /** Fixed decimals, e.g. weight 0.036 → ۰٫۰۳۶ (never collapses a small weight to zero). */
-const dec = (value: number, digits: number) =>
-  new Intl.NumberFormat('fa-IR', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)
+const dec = (value: number, min: number, max: number) =>
+  new Intl.NumberFormat('fa-IR', { minimumFractionDigits: min, maximumFractionDigits: max }).format(value)
 
 /** Up to `digits` decimals; a whole number stays whole (100 → ۱۰۰). */
 const num = (value: number, digits: number) =>
@@ -417,11 +417,11 @@ function TracePanel({
 
   // Raw stored values, formatted only for display: the shown formula is the
   // same multiplication the allocation used, with no intermediate rounding.
-  const weightText = dec(currentTrace.weight, 3)
+  const weightText = dec(currentTrace.weight, 3, 4)
   const startText = num(currentTrace.percentStart, 3)
   const endText = num(currentTrace.percentEnd, 3)
-  const weightedText = `${weightText} × (${endText} − ${startText}) ÷ 100 = ${dec(currentTrace.weighted, 3)}`
-  const denominatorText = dec(currentTrace.denominator, 2)
+  const weightedText = `${weightText} × (${endText} − ${startText}) ÷ 100 = ${dec(currentTrace.weighted, 3, 4)}`
+  const denominatorText = dec(currentTrace.denominator, 2, 4)
   const shareValue =
     currentTrace.denominator > 0
       ? (Math.max(0, currentTrace.weighted) / currentTrace.denominator) * 100
