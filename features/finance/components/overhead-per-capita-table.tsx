@@ -49,8 +49,17 @@ type Payload = {
 const money = (value: number) =>
   new Intl.NumberFormat('fa-IR').format(Math.round(value))
 
-const pct1 = (value: number) =>
-  new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(Math.round(value * 10) / 10)
+/** Fixed decimals, e.g. weight 0.036 → ۰٫۰۳۶ (never collapses a small weight to zero). */
+const dec = (value: number, digits: number) =>
+  new Intl.NumberFormat('fa-IR', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)
+
+/** Up to `digits` decimals; a whole number stays whole (100 → ۱۰۰). */
+const num = (value: number, digits: number) =>
+  new Intl.NumberFormat('fa-IR', { maximumFractionDigits: digits }).format(value)
+
+/** Share in percent: at least 2 decimals, so 0.30% does not print as 0%. */
+const sharePct = (value: number) =>
+  new Intl.NumberFormat('fa-IR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(value)
 
 export function OverheadPerCapitaTable({ fa, projectId, refreshToken = 0 }: { fa: boolean; projectId: string; refreshToken?: number }) {
   const [data, setData] = useState<Payload | null>(null)
@@ -401,12 +410,23 @@ function TracePanel({
       : trace.basis === 'actual' || kind === 'actual'
         ? C.basisActual
         : C.basisPlanned
-  const sharePercent = trace.share * 100
-  const weightedText = `${pct1(trace.weight)} × (${pct1(trace.percentEnd)} − ${pct1(trace.percentStart)}) ÷ 100 = ${pct1(trace.weighted)}`
   const months = row.months ?? []
   const [monthKey, setMonthKey] = useState(month.monthStartIso)
   const current = months.find((m) => m.monthStartIso === monthKey) ?? month
   const currentTrace = kind === 'planned' ? current.planned : current.actual
+
+  // Raw stored values, formatted only for display: the shown formula is the
+  // same multiplication the allocation used, with no intermediate rounding.
+  const weightText = dec(currentTrace.weight, 3)
+  const startText = num(currentTrace.percentStart, 3)
+  const endText = num(currentTrace.percentEnd, 3)
+  const weightedText = `${weightText} × (${endText} − ${startText}) ÷ 100 = ${dec(currentTrace.weighted, 3)}`
+  const denominatorText = dec(currentTrace.denominator, 2)
+  const shareValue =
+    currentTrace.denominator > 0
+      ? (Math.max(0, currentTrace.weighted) / currentTrace.denominator) * 100
+      : 0
+  const tinyWeight = currentTrace.weight < 0.01
 
   return (
     <div className="fixed inset-0 z-40 flex items-start justify-end bg-slate-900/30 p-3 sm:items-center" role="dialog" aria-modal="true">
@@ -462,15 +482,25 @@ function TracePanel({
         <dl className="mt-3 space-y-1.5 text-xs leading-6 text-slate-800">
           <div className="flex justify-between gap-2">
             <dt className="text-slate-500">{C.weight}</dt>
-            <dd className="font-semibold tabular-nums">{pct1(currentTrace.weight)}</dd>
+            <dd className="flex items-center gap-1 font-semibold tabular-nums">
+              {weightText}
+              {tinyWeight ? (
+                <span
+                  className="rounded bg-slate-100 px-1 text-[10px] font-normal text-slate-600"
+                  title={fa ? 'این فعالیت وزن بسیار کمی دارد.' : 'This activity has a very small weight.'}
+                >
+                  {fa ? 'وزن ناچیز' : 'Tiny weight'}
+                </span>
+              ) : null}
+            </dd>
           </div>
           <div className="flex justify-between gap-2">
             <dt className="text-slate-500">{C.percentStart}</dt>
-            <dd className="tabular-nums">{pct1(currentTrace.percentStart)}٪</dd>
+            <dd className="tabular-nums">{startText}٪</dd>
           </div>
           <div className="flex justify-between gap-2">
             <dt className="text-slate-500">{C.percentEnd}</dt>
-            <dd className="tabular-nums">{pct1(currentTrace.percentEnd)}٪</dd>
+            <dd className="tabular-nums">{endText}٪</dd>
           </div>
           <div className="flex justify-between gap-2">
             <dt className="text-slate-500">{C.weightedProgress}</dt>
@@ -478,11 +508,11 @@ function TracePanel({
           </div>
           <div className="flex justify-between gap-2">
             <dt className="text-slate-500">{C.denominator}</dt>
-            <dd className="tabular-nums">{pct1(currentTrace.denominator)}</dd>
+            <dd className="tabular-nums">{denominatorText}</dd>
           </div>
           <div className="flex justify-between gap-2">
             <dt className="text-slate-500">{C.share}</dt>
-            <dd className="tabular-nums">{pct1(currentTrace.denominator > 0 ? (Math.max(0, currentTrace.weighted) / currentTrace.denominator) * 100 : 0)}٪</dd>
+            <dd className="tabular-nums">{sharePct(shareValue)}٪</dd>
           </div>
           <div className="flex justify-between gap-2">
             <dt className="text-slate-500">{C.monthOverhead}</dt>
@@ -493,9 +523,9 @@ function TracePanel({
             <dd className="font-bold tabular-nums">{money(currentTrace.allocated)} تومان</dd>
           </div>
           <p className="text-[11px] text-slate-500">
-            {pct1(currentTrace.weight)} × ({pct1(currentTrace.percentEnd)} − {pct1(currentTrace.percentStart)}) ÷ 100 = {pct1(currentTrace.weighted)}
+            {weightedText}
             {' · '}
-            {pct1(currentTrace.denominator > 0 ? (Math.max(0, currentTrace.weighted) / currentTrace.denominator) * 100 : 0)}٪ × {money(current.amount)} = {money(currentTrace.allocated)}
+            {sharePct(shareValue)}٪ × {money(current.amount)} = {money(currentTrace.allocated)}
           </p>
           <p className="text-[11px] text-slate-400">سهم این ماه در جمع ردیف: {money(kind === 'planned' ? current.planned.allocated : current.actual.allocated)} تومان از {money(kind === 'planned' ? row.planned : row.actual)} تومان</p>
         </dl>
